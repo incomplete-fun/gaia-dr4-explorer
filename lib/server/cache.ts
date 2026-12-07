@@ -146,6 +146,7 @@ type Arg = string | number | Uint8Array | null;
 interface Db {
   execute(stmt: { sql: string; args: Arg[] }): Promise<{ rows: Row[]; rowsAffected: number }>;
   batch(stmts: Array<string | { sql: string; args: Arg[] }>, mode?: "write" | "read"): Promise<unknown>;
+  transaction?(mode: "write"): Promise<{ execute: Db["execute"]; rollback(): Promise<void>; close(): void }>;
 }
 
 let dbPromise: Promise<Db | null> | null = null;
@@ -454,6 +455,34 @@ export async function cacheHealth() {
     out.results_approx = Number(n?.rows[0]?.results ?? 0);
     const lw = n?.rows[0]?.last_write;
     out.last_write = lw != null ? new Date(Number(lw)).toISOString() : null;
+  }
+  // Write test: the same kinds of statements cachePut runs, inside a transaction that is rolled back,
+  // so it shows whether this deployment can write without leaving anything behind.
+  const db = out.connected ? await getDb() : null;
+  if (db?.transaction) {
+    const t0 = Date.now();
+    let tx: Awaited<ReturnType<NonNullable<Db["transaction"]>>> | null = null;
+    try {
+      tx = await withTimeout(db.transaction("write"));
+      const now = Date.now();
+      await withTimeout(
+        tx.execute({ sql: `INSERT INTO sources (source_id, lookups, first_seen_at, last_seen_at) VALUES ('0', 0, ?, ?) ON CONFLICT (source_id) DO NOTHING`, args: [now, now] }),
+      );
+      await withTimeout(
+        tx.execute({
+          sql: `INSERT INTO results (key, kind, product, source_id, upstream, format, n_rows, raw_bytes, stored_bytes, fetch_ms, created_at, body)
+                VALUES ('health:write-test', 'other', NULL, '0', 'other', 'json', 0, 1, 1, 0, ?, ?)
+                ON CONFLICT (key) DO UPDATE SET created_at = excluded.created_at`,
+          args: [now, new Uint8Array([1])],
+        }),
+      );
+      out.write_test = `ok (${Date.now() - t0} ms, rolled back)`;
+    } catch (e) {
+      out.write_test = `failed after ${Date.now() - t0} ms: ${(e as Error).message ?? e}`;
+    } finally {
+      await tx?.rollback().catch(() => {});
+      tx?.close();
+    }
   }
   out.last_error = lastError ? { at: new Date(lastError.at).toISOString(), message: lastError.message } : null;
   return out;
