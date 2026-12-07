@@ -9,7 +9,7 @@ import { rowsAsObjects, type Row, type TableResult } from "@/lib/types";
 import { Card, DownloadButtons, ErrorLine, Loading } from "../ui";
 import Plot, { palette } from "../Plot";
 import { ann, arrow, band, corner, hexA, hline, label, vline, type AnnParts } from "../annot";
-import Aladin from "../Aladin";
+import Aladin, { skyStars } from "../Aladin";
 
 export default function Field({ d }: { d: SourceData }) {
   const gs = d.row("gaia_source");
@@ -37,6 +37,7 @@ export default function Field({ d }: { d: SourceData }) {
   const rows = useMemo(() => (res.data ? rowsAsObjects(res.data) : []), [res.data]);
   const nb = rows.filter((r) => String(r.source_id) !== d.sourceId);
   const rUsed = res.r ?? radius;
+  const stars = useMemo(() => (res.state === "done" ? skyStars(rows, d.sourceId, gs) : undefined), [res.state, rows, d.sourceId, gs]);
 
   if (ra == null || dec == null) return <div className="empty">Waiting for the source position…</div>;
 
@@ -70,10 +71,10 @@ export default function Field({ d }: { d: SourceData }) {
         {res.state === "done" && <div className="note">{nb.length} neighbours within {rUsed}′ (max 3000).</div>}
       </Card>
 
-      <Card title="Sky chart" hint="Survey image around the target with the Gaia DR4 neighbours from the cone search overlaid as orange squares." className="span-6">
-        <Aladin ra={ra} dec={dec} label={String(gs?.designation ?? d.sourceId)} neighbours={nb.map((r) => ({ ra: num(r.ra)!, dec: num(r.dec)!, name: String(r.source_id), g: num(r.phot_g_mean_mag) }))} />
+      <Card title="Sky chart" hint="Survey image around the target with the Gaia DR4 neighbours from the cone search overlaid; the view is sized to the search radius. Hover a marker for its values, click it to select it and open it." className="span-6">
+        <Aladin ra={ra} dec={dec} label={String(gs?.designation ?? d.sourceId)} neighbours={stars} radiusArcmin={rUsed} fovArcmin={Math.max(1, 2.3 * rUsed)} />
         <p className="note">
-          How to read: the teal ring (5″ radius) marks the target’s Gaia position; orange squares are Gaia DR4 neighbours within {rUsed}′. The background image was taken at a
+          How to read: the teal ring (5″ radius) marks the target’s Gaia position; orange squares are Gaia DR4 neighbours within {rUsed}′ (dashed circle), the 12 brightest labelled with their G magnitude; pink circles, if any, share the target’s parallax and proper motion and are candidate companions. The background image was taken at a
           different epoch than Gaia, so a high-proper-motion star can sit visibly off its ring. Image sources without a square lie outside the search radius, are fainter than Gaia’s limit, or are not resolved by Gaia.
         </p>
       </Card>

@@ -4,7 +4,9 @@ import type { SourceData } from "@/lib/client/useSourceData";
 import { truthy } from "@/lib/client/useSourceData";
 import { fmt, num, pm as pmFmt } from "@/lib/astro";
 import { Card, Tile } from "../ui";
-import Aladin from "../Aladin";
+import Aladin, { skyStars } from "../Aladin";
+import { useCone } from "@/lib/client/useCone";
+import { useMemo } from "react";
 import { CMD, GalacticMap } from "../charts";
 
 const PRODUCTS: Array<{ key: string; label: string; tab: string; flag?: string }> = [
@@ -29,6 +31,9 @@ export default function Overview({ d, go }: { d: SourceData; go: (tab: string) =
   const eplx = num(gs?.parallax_error);
   const dist = plxc && plxc > 0 && eplx && plxc / eplx > 5 ? 1000 / plxc : null;
   const pmTot = num(gs?.pmra) != null && num(gs?.pmdec) != null ? Math.hypot(num(gs?.pmra)!, num(gs?.pmdec)!) : null;
+  // Neighbours for the sky view: a 3′ cone covers the 4′-wide field including its corners.
+  const cone = useCone(ra, dec, 3);
+  const stars = useMemo(() => (cone.state === "done" ? skyStars(cone.rows, d.sourceId, gs) : undefined), [cone, d.sourceId, gs]);
 
   return (
     <div className="grid">
@@ -57,14 +62,16 @@ export default function Overview({ d, go }: { d: SourceData; go: (tab: string) =
         hint={
           "Interactive HiPS image centred on the source (4′ field, 5″ ring on the DR4 position at J" +
           String(gs?.ref_epoch ?? "2017.5") +
-          ")." +
+          "), with the Gaia DR4 stars within 3′ marked: hover for their values, click one to select it and open it." +
           (pmTot != null && pmTot > 100
             ? ` This star moves ${fmt(pmTot / 1000, 3)}″/yr, so in older surveys (e.g. DSS, 1950s–1990s) it appears offset from the ring.`
             : "")
         }
         className="span-7"
       >
-        {ra != null && dec != null ? <Aladin ra={ra} dec={dec} label={String(gs?.designation ?? d.sourceId)} /> : <div className="empty">Waiting for coordinates…</div>}
+        {ra != null && dec != null ? <Aladin ra={ra} dec={dec} label={String(gs?.designation ?? d.sourceId)} neighbours={stars} radiusArcmin={3} /> : <div className="empty">Waiting for coordinates…</div>}
+        {cone.state === "loading" && <div className="note">{cone.slow ? "Gaia archive is busy; still looking up neighbouring stars…" : "Looking up neighbouring Gaia DR4 stars…"}</div>}
+        {cone.state === "error" && <div className="note">Neighbouring stars could not be loaded ({cone.error}); the image still works.</div>}
       </Card>
 
       <Card

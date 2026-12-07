@@ -533,6 +533,62 @@ table.data tr:hover td {
   overflow: hidden;
   background: #000;
 }
+.sky-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.sky-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border: 2px solid;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+.sky-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 36px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.sky-pick.empty-pick {
+  color: var(--text-secondary);
+}
+.sky-pick b {
+  font-family: var(--mono);
+  font-weight: 600;
+}
+.sky-pick .muted {
+  color: var(--text-secondary);
+}
+.sky-pick .tag {
+  font-size: 12px;
+  font-weight: 600;
+}
+.sky-pick .open {
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 550;
+}
+.sky-pick .open:hover {
+  text-decoration: none;
+  filter: brightness(1.1);
+}
 details.raw summary {
   cursor: pointer;
   padding: 8px 0;
