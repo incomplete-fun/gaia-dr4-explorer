@@ -150,16 +150,32 @@ interface Db {
 
 let dbPromise: Promise<Db | null> | null = null;
 let warned = 0;
+/** Last cache error seen by this function instance (reported by the health check, without secrets). */
+let lastError: { at: number; message: string } | null = null;
 
 function warn(msg: string, e?: unknown) {
+  lastError = { at: Date.now(), message: `${msg}${e ? `: ${(e as Error).message ?? e}` : ""}` };
   if (warned && Date.now() - warned < 60_000) return;
   warned = Date.now();
-  console.warn(`[cache] ${msg}${e ? `: ${(e as Error).message ?? e}` : ""} — continuing without cache`);
+  console.warn(`[cache] ${lastError.message} — continuing without cache`);
+}
+
+/**
+ * The Turso connection variables. `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` are the documented names;
+ * a Marketplace connection made with a custom prefix produces e.g. `STORAGE_TURSO_DATABASE_URL`, which
+ * is accepted too (the token is taken with the same prefix).
+ */
+function tursoEnv(): { url: string; token: string | undefined; urlVar: string; tokenVar: string } | null {
+  const env = process.env;
+  const urlVar = env.TURSO_DATABASE_URL ? "TURSO_DATABASE_URL" : Object.keys(env).find((k) => k.endsWith("_TURSO_DATABASE_URL") && env[k]);
+  if (!urlVar) return null;
+  const tokenVar = urlVar.replace(/DATABASE_URL$/, "AUTH_TOKEN");
+  return { url: env[urlVar]!, token: env[tokenVar], urlVar, tokenVar };
 }
 
 export function cacheBackend(): "turso" | "file" | "off" {
   if (process.env.CACHE_DISABLED === "1") return "off";
-  if (process.env.TURSO_DATABASE_URL) return "turso";
+  if (tursoEnv()) return "turso";
   if (!process.env.VERCEL) return "file";
   return "off";
 }
@@ -185,14 +201,20 @@ async function migrate(db: Db) {
 
 async function open(): Promise<Db | null> {
   const backend = cacheBackend();
-  if (backend === "off") return null;
+  if (backend === "off") {
+    if (process.env.VERCEL && process.env.CACHE_DISABLED !== "1")
+      warn("no TURSO_DATABASE_URL in this deployment's environment (connect the Turso database to this environment and redeploy)");
+    return null;
+  }
   try {
     let db: Db;
     if (backend === "turso") {
       // The HTTP client needs no native binding, which keeps the serverless bundle small.
       const { createClient } = await import("@libsql/client/http");
-      const url = process.env.TURSO_DATABASE_URL!.replace(/^libsql:\/\//, "https://");
-      db = createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN }) as unknown as Db;
+      const t = tursoEnv()!;
+      if (!t.token) warn(`${t.tokenVar} is not set; a Turso Cloud database will refuse the connection`);
+      const url = t.url.replace(/^libsql:\/\//, "https://");
+      db = createClient({ url, authToken: t.token }) as unknown as Db;
     } else {
       const url = process.env.CACHE_FILE_URL ?? "file:.cache/gaia-cache.db";
       if (url.startsWith("file:")) {
@@ -407,4 +429,32 @@ export async function cacheStats() {
   );
   const top = await run(`SELECT * FROM source_summary ORDER BY lookups DESC, last_seen DESC LIMIT 20`, []);
   return { backend: cacheBackend(), ...(totals?.rows[0] ?? {}), by_kind: byKind.rows, top_sources: top?.rows ?? [] };
+}
+
+/**
+ * Cheap, secret-free health report for /api/cache: which backend and variable this deployment uses,
+ * whether the database answers, the schema version, an O(1) entry count and the last error seen.
+ */
+export async function cacheHealth() {
+  const backend = cacheBackend();
+  const t = tursoEnv();
+  const out: Record<string, unknown> = {
+    backend,
+    vercel_env: process.env.VERCEL_ENV ?? null,
+    region: process.env.VERCEL_REGION ?? null,
+    url_variable: t?.urlVar ?? null,
+    token_variable_set: t ? !!t.token : null,
+    connected: false,
+  };
+  const v = await run(`SELECT COALESCE(MAX(version), 0) AS v FROM schema_migrations`, []);
+  if (v) {
+    out.connected = true;
+    out.schema_version = Number(v.rows[0]?.v ?? 0);
+    const n = await run(`SELECT (SELECT COALESCE(MAX(rowid), 0) FROM results) AS results, (SELECT MAX(created_at) FROM results) AS last_write`, []);
+    out.results_approx = Number(n?.rows[0]?.results ?? 0);
+    const lw = n?.rows[0]?.last_write;
+    out.last_write = lw != null ? new Date(Number(lw)).toISOString() : null;
+  }
+  out.last_error = lastError ? { at: new Date(lastError.at).toISOString(), message: lastError.message } : null;
+  return out;
 }

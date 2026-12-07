@@ -79,9 +79,14 @@ npm run build && npm start   # production check
    location for the database, close to the functions (`cdg1`, Paris, in `vercel.json`).
 3. **Deploy:** `npx vercel` (preview) then `npx vercel --prod`. If the Turso variables were added
    after the first deploy, redeploy so the functions pick them up.
-4. **Check the cache** (optional): set `CACHE_STATS_TOKEN` in the project, then
-   `curl -H "Authorization: Bearer $TOKEN" https://<app>/api/cache`. Every API response also carries
-   an `X-Cache: HIT|MISS` header.
+4. **Check the cache:** open `https://<app>/api/cache`. Without a token it returns a health report
+   with no secrets: `backend` (`turso` or `off`), which variable was found, whether the database
+   answered (`connected`), an approximate entry count, the last write and the last error. If it says
+   `"backend": "off"`, this deployment has no Turso variables: connect the database to that
+   environment (Production *and* Preview) and redeploy, since existing deployments never receive new
+   variables. Variables with a custom prefix (`STORAGE_TURSO_DATABASE_URL`, …) are accepted. For full
+   statistics, set `CACHE_STATS_TOKEN` and send `Authorization: Bearer <token>`. Every API response
+   also carries an `X-Cache: HIT|MISS` header.
 
 Without the Turso variables the app still works; it just queries ESA for every uncached request.
 For local development `.env.example` lists all variables; with none set, a SQLite file
