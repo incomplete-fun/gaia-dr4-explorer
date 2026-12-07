@@ -1,0 +1,153 @@
+import { NextRequest, NextResponse } from "next/server";
+import { DR4_TABLE_NAMES, DR4_TABLES } from "@/lib/tables";
+import { isValidJobId, submitJob, waitForJob, UpstreamError } from "@/lib/server/tap";
+import { CACHE_VERSION, cacheGet, cachePut, claimJob, keyForJob, noteLookup, releaseJob, setPendingJob, type Claim } from "@/lib/server/cache";
+import { isValidSourceId } from "@/lib/ids";
+import type { TableResult } from "@/lib/types";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const SERVER_WAIT_MS = 9000;
+// DR4 is a frozen release: a finished result never changes, so let the CDN keep it.
+const CACHE_DONE = "public, max-age=86400, s-maxage=31536000, immutable";
+
+function num(v: string | null, lo: number, hi: number): number | null {
+  if (v == null || v.trim() === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= lo && n <= hi ? n : null;
+}
+
+/** Cone radii the UI offers, in arcmin. Other radii are refused so the cache key space stays bounded. */
+const CONE_RADII_ARCMIN = [0.25, 0.5, 1, 2, 3, 5, 10];
+
+/** Build ADQL from a fixed preset (the client can never send raw ADQL) plus its cache key. */
+function buildQuery(sp: URLSearchParams): { adql: string; key: string } {
+  const preset = sp.get("preset");
+  if (preset === "table") {
+    const table = sp.get("table") ?? "";
+    const id = sp.get("id") ?? "";
+    if (!DR4_TABLE_NAMES.has(table)) throw new UpstreamError(`Unknown table: ${table}`, 400);
+    if (!isValidSourceId(id)) throw new UpstreamError("Invalid source_id", 400);
+    return { adql: `SELECT * FROM gaiadr4.${table} WHERE source_id = ${id}`, key: `tap:${CACHE_VERSION}:table:${table}:${id}` };
+  }
+  if (preset === "probe") {
+    const id = sp.get("id") ?? "";
+    if (!isValidSourceId(id)) throw new UpstreamError("Invalid source_id", 400);
+    const adql = DR4_TABLES.map(
+      (t) => `SELECT '${t.name}' AS table_name, COUNT(*) AS n FROM gaiadr4.${t.name} WHERE source_id = ${id}`,
+    ).join(" UNION ALL ");
+    return { adql, key: `tap:${CACHE_VERSION}:probe:${id}` };
+  }
+  if (preset === "cone") {
+    const raIn = num(sp.get("ra"), 0, 360);
+    const decIn = num(sp.get("dec"), -90, 90);
+    const rIn = num(sp.get("r"), 0.001, 0.25);
+    const rArcmin = rIn == null ? null : CONE_RADII_ARCMIN.find((x) => Math.abs(x / 60 - rIn) < 1e-4);
+    if (raIn == null || decIn == null || rArcmin == null) throw new UpstreamError("Invalid cone parameters", 400);
+    // Quantise the centre to 1e-6 deg (3.6 mas) so the query and its cache key agree exactly.
+    const ra = raIn.toFixed(6);
+    const dec = decIn.toFixed(6);
+    const r = (rArcmin / 60).toFixed(6);
+    const adql =
+      `SELECT TOP 3000 source_id, ra, dec, parallax, parallax_error, pmra, pmdec, phot_g_mean_mag, bp_rp, ruwe, ` +
+      `radial_velocity, DISTANCE(POINT(${ra}, ${dec}), POINT(ra, dec)) * 3600 AS sep_arcsec ` +
+      `FROM gaiadr4.gaia_source WHERE 1 = CONTAINS(POINT(ra, dec), CIRCLE(${ra}, ${dec}, ${r})) ` +
+      `ORDER BY sep_arcsec`;
+    return { adql, key: `tap:${CACHE_VERSION}:cone:${ra}:${dec}:${rArcmin}` };
+  }
+  if (preset === "neuron") {
+    // Prototype XP spectrum of the self-organised-map neuron a source was assigned to (ap_class).
+    const som = sp.get("som");
+    const nid = sp.get("id") ?? "";
+    if ((som !== "uca" && som !== "oa") || !/^\d{1,19}$/.test(nid)) throw new UpstreamError("Invalid neuron parameters", 400);
+    const adql =
+      `SELECT som_id, neuron_id, neuron_row_index, neuron_column_index, xp_spectrum_prototype_wavelength, xp_spectrum_prototype_flux ` +
+      `FROM gaiadr4.${som}_neuron_xp_spectra WHERE neuron_id = ${nid} ORDER BY xp_spectrum_prototype_wavelength`;
+    return { adql, key: `tap:${CACHE_VERSION}:neuron:${som}:${nid}` };
+  }
+  throw new UpstreamError("Unknown preset", 400);
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function json(body: string, status: number, cacheControl: string, xCache?: string) {
+  const headers: Record<string, string> = { "Content-Type": "application/json", "Cache-Control": cacheControl };
+  if (xCache) headers["X-Cache"] = xCache;
+  return new NextResponse(body, { status, headers });
+}
+const done = (resultJson: string, cc: string, xCache: string) => json(`{"status":"done","result":${resultJson}}`, 200, cc, xCache);
+const pending = (job: string) => json(JSON.stringify({ status: "pending", job }), 202, "no-store");
+
+/** Serialise once, store under `key` (if known) and release the pending claim. */
+async function store(key: string | null, result: TableResult, startedAt: number | null): Promise<string> {
+  const text = JSON.stringify(result);
+  if (key) {
+    await cachePut(key, text, { nRows: result.rows.length, fetchMs: startedAt == null ? null : Date.now() - startedAt });
+    await releaseJob(key);
+  }
+  return text;
+}
+
+/** Wait on an archive job; a failed or aborted job frees its claim so a retry submits a fresh one. */
+async function wait(job: string, key: string | null) {
+  try {
+    return (await waitForJob(job, SERVER_WAIT_MS)).result;
+  } catch (e) {
+    if (key) await releaseJob(key);
+    throw e;
+  }
+}
+
+export async function GET(req: NextRequest) {
+  const sp = req.nextUrl.searchParams;
+  try {
+    // Polling an archive job that an earlier request started.
+    const jobParam = sp.get("job");
+    if (jobParam) {
+      if (!isValidJobId(jobParam)) throw new UpstreamError("Invalid job id", 400);
+      const info = await keyForJob(jobParam);
+      const key = info?.key ?? null;
+      const result = await wait(jobParam, key);
+      if (!result) return pending(jobParam);
+      return done(await store(key, result, info?.submittedAt ?? null), "private, max-age=86400", "MISS");
+    }
+
+    const { adql, key } = buildQuery(sp);
+    // Every page load starts with the catalogue probe: count it as a lookup of that source.
+    if (sp.get("preset") === "probe") noteLookup(sp.get("id")!);
+    const hit = await cacheGet(key);
+    if (hit) return done(hit.toString("utf8"), CACHE_DONE, "HIT");
+
+    // One archive job per query: if another visitor is already running it, share that job.
+    let claim: Claim = await claimJob(key);
+    for (let i = 0; !claim.owner && !claim.job && i < 10; i++) {
+      await sleep(400);
+      const again = await cacheGet(key);
+      if (again) return done(again.toString("utf8"), CACHE_DONE, "HIT");
+      claim = await claimJob(key);
+    }
+    if (!claim.owner && claim.job) {
+      const result = await wait(claim.job, key);
+      if (!result) return pending(claim.job);
+      return done(await store(key, result, null), CACHE_DONE, "MISS");
+    }
+
+    let job: string;
+    const startedAt = Date.now();
+    try {
+      job = await submitJob(adql);
+    } catch (e) {
+      await releaseJob(key);
+      throw e;
+    }
+    await setPendingJob(key, job);
+    const result = await wait(job, key);
+    if (!result) return pending(job);
+    return done(await store(key, result, startedAt), CACHE_DONE, "MISS");
+  } catch (e) {
+    const err = e as UpstreamError;
+    const status = err.status && err.status >= 400 && err.status < 600 ? err.status : 502;
+    return json(JSON.stringify({ status: "error", error: err.message || String(e) }), status, "no-store");
+  }
+}
