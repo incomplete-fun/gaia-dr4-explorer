@@ -46,12 +46,26 @@ function chip(p: ReturnType<typeof palette>, size = 10, color?: string): AnyObj 
   return { font: { size, color: color ?? p.text2 }, bgcolor: hexA(p.surface, 0.75), borderpad: 2 };
 }
 
-/** Add alpha to #rrggbb (falls back to the input for other formats). */
+/**
+ * Colour with alpha `a`. Accepts #rgb, #rgba, #rrggbb, #rrggbbaa and rgb()/rgba(): theme colours come
+ * from CSS variables, and the production CSS minifier shortens e.g. #666666 to #666, so every form
+ * must work. Anything else is returned unchanged.
+ */
 export function hexA(c: string, a: number): string {
-  const m = /^#([0-9a-f]{6})$/i.exec(c.trim());
-  if (!m) return c;
-  const n = parseInt(m[1], 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  const v = c.trim();
+  let m = /^#([0-9a-f]{3,4})$/i.exec(v);
+  if (m) {
+    const [r, g, b] = [...m[1]].slice(0, 3).map((h) => parseInt(h + h, 16));
+    return `rgba(${r},${g},${b},${a})`;
+  }
+  m = /^#([0-9a-f]{6})(?:[0-9a-f]{2})?$/i.exec(v);
+  if (m) {
+    const n = parseInt(m[1], 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+  m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(v);
+  if (m) return `rgba(${m[1]},${m[2]},${m[3]},${a})`;
+  return c;
 }
 
 /** Vertical reference line across the plot, with an optional label at the top (or bottom). */
