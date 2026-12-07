@@ -10,7 +10,8 @@ export const maxDuration = 60;
 
 const SERVER_WAIT_MS = 9000;
 // DR4 is a frozen release: a finished result never changes, so let the CDN keep it.
-const CACHE_DONE = "public, max-age=86400, s-maxage=31536000, immutable";
+// DR4 is static, but cached answers can be replaced by a "reload" (refresh=1), so shared copies expire after a day.
+const CACHE_DONE = "public, max-age=3600, s-maxage=86400";
 
 function num(v: string | null, lo: number, hi: number): number | null {
   if (v == null || v.trim() === "") return null;
@@ -114,23 +115,26 @@ export async function GET(req: NextRequest) {
     }
 
     const { adql, key } = buildQuery(sp);
+    // refresh=1 ("Reload all"): ignore a cached answer older than REFRESH_MIN_AGE_MS and overwrite it.
+    const refresh = sp.get("refresh") === "1";
+    const cc = refresh ? "no-store" : CACHE_DONE;
     // Every page load starts with the catalogue probe: count it as a lookup of that source.
     if (sp.get("preset") === "probe") noteLookup(sp.get("id")!);
-    const hit = await cacheGet(key);
-    if (hit) return done(hit.toString("utf8"), CACHE_DONE, "HIT");
+    const hit = await cacheGet(key, { refresh });
+    if (hit) return done(hit.toString("utf8"), cc, "HIT");
 
     // One archive job per query: if another visitor is already running it, share that job.
     let claim: Claim = await claimJob(key);
     for (let i = 0; !claim.owner && !claim.job && i < 10; i++) {
       await sleep(400);
-      const again = await cacheGet(key);
-      if (again) return done(again.toString("utf8"), CACHE_DONE, "HIT");
+      const again = await cacheGet(key, { refresh });
+      if (again) return done(again.toString("utf8"), cc, "HIT");
       claim = await claimJob(key);
     }
     if (!claim.owner && claim.job) {
       const result = await wait(claim.job, key);
       if (!result) return pending(claim.job);
-      return done(await store(key, result, null), CACHE_DONE, "MISS");
+      return done(await store(key, result, null), cc, "MISS");
     }
 
     let job: string;
@@ -144,7 +148,7 @@ export async function GET(req: NextRequest) {
     await setPendingJob(key, job);
     const result = await wait(job, key);
     if (!result) return pending(job);
-    return done(await store(key, result, startedAt), CACHE_DONE, "MISS");
+    return done(await store(key, result, startedAt), cc, "MISS");
   } catch (e) {
     const err = e as UpstreamError;
     const status = err.status && err.status >= 400 && err.status < 600 ? err.status : 502;

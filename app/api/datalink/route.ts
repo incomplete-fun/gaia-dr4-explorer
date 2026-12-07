@@ -33,8 +33,10 @@ export async function GET(req: NextRequest) {
     let tables: Array<TableResult & { file: string }>;
     let source: "datalink" | "cdn" = "datalink";
     let xCache = "HIT";
-    const raw = useCache ? await cacheGet(key) : null;
-    const cdnHit = !raw && useCache && hasCdn ? await cacheGet(cdnKey) : null;
+    // refresh=1 ("Reload all"): cached copies older than a few minutes are fetched again and overwritten.
+    const refresh = sp.get("refresh") === "1";
+    const raw = useCache ? await cacheGet(key, { refresh }) : null;
+    const cdnHit = !raw && useCache && hasCdn ? await cacheGet(cdnKey, { refresh }) : null;
     if (raw) {
       tables = parseAny(raw, type);
     } else if (cdnHit) {
@@ -69,7 +71,7 @@ export async function GET(req: NextRequest) {
       },
     };
     const body = JSON.stringify(payload);
-    const headers = { "Content-Type": "application/json", "Cache-Control": "public, max-age=86400, s-maxage=31536000, immutable", "X-Cache": xCache };
+    const headers = { "Content-Type": "application/json", "Cache-Control": refresh ? "no-store" : "public, max-age=3600, s-maxage=86400", "X-Cache": xCache };
     // Vercel limits buffered function responses to 4.5 MB; streamed responses are exempt.
     if (body.length > 4_000_000) {
       const bytes = new TextEncoder().encode(body);

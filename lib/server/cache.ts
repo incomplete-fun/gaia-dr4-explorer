@@ -33,6 +33,8 @@ const OP_TIMEOUT_MS = 2500;
 const MAX_STORED_BYTES = 4 * 1024 * 1024;
 /** A pending archive job older than this is considered dead and is not reused. */
 const PENDING_TTL_MS = 10 * 60_000;
+/** A "reload" request re-fetches an entry only if it is older than this, so repeated clicks cannot hammer the archive. */
+export const REFRESH_MIN_AGE_MS = 10 * 60_000;
 
 // ---- schema ---------------------------------------------------------------------------------------
 
@@ -270,10 +272,15 @@ function toBuffer(v: unknown): Buffer | null {
 
 // ---- results --------------------------------------------------------------------------------------
 
-export async function cacheGet(key: string): Promise<Buffer | null> {
-  const r = await run(`SELECT body FROM results WHERE key = ?`, [key]);
+/**
+ * Cached body for `key`, or null. With `refresh`, entries older than REFRESH_MIN_AGE_MS count as missing,
+ * so the caller fetches the upstream again and overwrites them; younger ones are still served.
+ */
+export async function cacheGet(key: string, opts: { refresh?: boolean } = {}): Promise<Buffer | null> {
+  const r = await run(`SELECT body, created_at FROM results WHERE key = ?`, [key]);
   const buf = toBuffer(r?.rows[0]?.body);
   if (!buf) return null;
+  if (opts.refresh && Date.now() - Number(r!.rows[0].created_at) > REFRESH_MIN_AGE_MS) return null;
   later(() => run(`UPDATE results SET hits = hits + 1, last_hit_at = ? WHERE key = ?`, [Date.now(), key]));
   try {
     return gunzipSync(buf);

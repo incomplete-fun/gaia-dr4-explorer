@@ -12,7 +12,7 @@ export const maxDuration = 30;
  * of that service. The id is a DR3 source_id (the client takes it from dr3_neighbourhood).
  */
 const GAVO_TAP = "https://dc.g-vo.org/tap/sync";
-const CACHE_DONE = "public, max-age=86400, s-maxage=31536000, immutable";
+const CACHE_DONE = "public, max-age=3600, s-maxage=86400";
 
 export interface Dr3XpResult {
   dr3_source_id: string;
@@ -33,8 +33,10 @@ export async function GET(req: NextRequest) {
   const id = req.nextUrl.searchParams.get("id") ?? "";
   if (!isValidSourceId(id)) return reply(JSON.stringify({ status: "error", error: "Invalid source_id" }), 400, "no-store");
   const key = `gavo:${CACHE_VERSION}:dr3xp:${id}`;
-  const hit = await cacheGet(key);
-  if (hit) return reply(`{"status":"done","result":${hit.toString("utf8")}}`, 200, CACHE_DONE, "HIT");
+  const refresh = req.nextUrl.searchParams.get("refresh") === "1";
+  const cc = refresh ? "no-store" : CACHE_DONE;
+  const hit = await cacheGet(key, { refresh });
+  if (hit) return reply(`{"status":"done","result":${hit.toString("utf8")}}`, 200, cc, "HIT");
   try {
     if (process.env.LOG_UPSTREAM === "1") console.log(`[upstream] gavo dr3xp ${id}`);
     const t0 = Date.now();
@@ -64,7 +66,7 @@ export async function GET(req: NextRequest) {
     };
     const text = JSON.stringify(result);
     await cachePut(key, text, { nRows: result.found ? 1 : 0, fetchMs: Date.now() - t0 });
-    return reply(`{"status":"done","result":${text}}`, 200, CACHE_DONE, "MISS");
+    return reply(`{"status":"done","result":${text}}`, 200, cc, "MISS");
   } catch (e) {
     const msg = (e as Error).name === "TimeoutError" ? "The GAVO mirror did not answer within 25 s" : (e as Error).message;
     return reply(JSON.stringify({ status: "error", error: msg }), 502, "no-store");
