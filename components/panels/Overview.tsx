@@ -75,7 +75,7 @@ export default function Overview({ d, go }: { d: SourceData; go: (tab: string) =
         <CMD gs={gs} height={400} />
         <p className="note">
           How to read: colour (x) tracks temperature, absolute magnitude (y, brighter upwards) tracks luminosity. Most stars sit on the main sequence; evolved giants lie above it and white
-          dwarfs below. Dotted outlines are approximate population regions; dust shifts stars along the small extinction arrow.
+          dwarfs below. Grey labels name the main populations (approximate positions) and the dotted band follows the main sequence; dust shifts stars along the small extinction arrow.
         </p>
       </Card>
 

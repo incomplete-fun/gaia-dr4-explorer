@@ -33,13 +33,14 @@ export function zone(
   y0: number,
   y1: number,
   text: string | null,
-  o: { lx?: number; ly?: number; xanchor?: "left" | "right" | "center"; yanchor?: "top" | "bottom" | "middle"; shape?: "rect" | "circle"; xref?: string; yref?: string; size?: number; layer?: "above" | "below" } = {},
+  o: { lx?: number; ly?: number; xanchor?: "left" | "right" | "center"; yanchor?: "top" | "bottom" | "middle"; shape?: "rect" | "circle"; xref?: string; yref?: string; size?: number; layer?: "above" | "below"; outline?: boolean } = {},
 ): AnnParts {
   const p = palette();
   const xref = o.xref ?? "x";
   const yref = o.yref ?? "y";
   return {
-    shapes: [{ type: o.shape ?? "rect", xref, yref, x0, x1, y0, y1, line: { color: p.text2, width: 1, dash: "dot" }, fillcolor: hexA(p.text2, 0.04), layer: o.layer ?? "below" }],
+    // outline: false keeps only the label (population names on the CMD/Kiel diagrams, which are not boxes in reality)
+    shapes: o.outline === false ? [] : [{ type: o.shape ?? "rect", xref, yref, x0, x1, y0, y1, line: { color: p.text2, width: 1, dash: "dot" }, fillcolor: hexA(p.text2, 0.04), layer: o.layer ?? "below" }],
     annotations: text
       ? label(o.lx ?? x0, o.ly ?? y1, text, { xref, yref, xanchor: o.xanchor ?? "left", yanchor: o.yanchor ?? "bottom", size: o.size ?? 10 }).annotations
       : [],
@@ -250,12 +251,12 @@ export function CMD({ gs, height = 380 }: { gs: Row | null; height?: number }) {
     src && src.c > 2.4 && src.M > 11
       ? label(1.6, 5.0, "main sequence ≈", { xanchor: "left", yanchor: "middle" })
       : label(3.0, 14.5, "main sequence ≈", { xanchor: "left", yanchor: "middle" }),
-    zone(1.0, 3.3, -3.6, 2.6, "red giants ≈", { lx: 3.3, ly: 2.6, xanchor: "right", yanchor: "bottom" }),
-    zone(0.95, 1.45, -0.1, 1.1, "red clump", { shape: "circle", lx: 0.95, ly: 0.5, xanchor: "right", yanchor: "middle", size: 9 }),
-    zone(0.72, 1.12, 2.7, 4.3, "subgiants", { lx: 0.72, ly: 3.5, xanchor: "right", yanchor: "middle", size: 9 }),
-    zone(-0.5, 1.1, 10, 15.8, "white dwarfs ≈", { lx: 1.1, ly: 10.6, xanchor: "left", yanchor: "middle" }),
-    zone(-0.55, -0.05, 3.4, 5.6, "hot subdwarfs", { shape: "circle", lx: -0.3, ly: 5.6, xanchor: "center", yanchor: "top", size: 9 }),
-    zone(2.3, 3.7, 5.6, 9.4, "young / pre-MS ≈", { shape: "circle", lx: 3.7, ly: 7.5, xanchor: "left", yanchor: "middle", size: 9 }),
+    zone(1.0, 3.3, -3.6, 2.6, "red giants ≈", { lx: 3.3, ly: 2.6, xanchor: "right", yanchor: "bottom", outline: false }),
+    zone(0.95, 1.45, -0.1, 1.1, "red clump", { shape: "circle", lx: 0.95, ly: 0.5, xanchor: "right", yanchor: "middle", size: 9, outline: false }),
+    zone(0.72, 1.12, 2.7, 4.3, "subgiants", { lx: 0.72, ly: 3.5, xanchor: "right", yanchor: "middle", size: 9, outline: false }),
+    zone(-0.5, 1.1, 10, 15.8, "white dwarfs ≈", { lx: 0.25, ly: 13.4, xanchor: "right", yanchor: "middle", outline: false }),
+    zone(-0.55, -0.05, 3.4, 5.6, "hot subdwarfs", { shape: "circle", lx: -0.3, ly: 5.6, xanchor: "center", yanchor: "top", size: 9, outline: false }),
+    zone(2.3, 3.7, 5.6, 9.4, "young / pre-MS ≈", { shape: "circle", lx: 3.6, ly: 6.9, xanchor: "right", yanchor: "middle", size: 9, outline: false }),
     ),
     srcPts,
     (X1 - X0) / 460,
@@ -342,11 +343,11 @@ export function Kiel({ points, height = 380 }: { points: Array<{ name: string; t
     avoid(
       logX(
         ann(
-        zone(2700, 7000, 4.0, 5.3, "main sequence (dwarfs) ≈", { lx: 3300, ly: 5.3, xanchor: "right", yanchor: "top" }),
-        zone(5100, 6500, 3.4, 3.95, "subgiants ≈", { lx: 6500, ly: 3.65, xanchor: "right", yanchor: "middle", size: 9 }),
-        zone(3550, 5150, 0.3, 3.3, "red giant branch ≈", { lx: 5150, ly: 0.9, xanchor: "right", yanchor: "middle" }),
-        zone(4550, 5050, 2.25, 2.85, "red clump", { shape: "circle", lx: 5050, ly: 2.55, xanchor: "right", yanchor: "middle", size: 9, layer: "above" }),
-        zone(3300, 4500, 3.4, 3.95, "young / pre-MS ≈", { lx: 3300, ly: 3.4, xanchor: "right", yanchor: "bottom", size: 9 }),
+        zone(2700, 7000, 4.0, 5.3, "main sequence (dwarfs) ≈", { lx: 3300, ly: 5.3, xanchor: "right", yanchor: "top", outline: false }),
+        zone(5100, 6500, 3.4, 3.95, "subgiants ≈", { lx: 6500, ly: 3.65, xanchor: "right", yanchor: "middle", size: 9, outline: false }),
+        zone(3550, 5150, 0.3, 3.3, "red giant branch ≈", { lx: 5150, ly: 0.9, xanchor: "right", yanchor: "middle", outline: false }),
+        zone(4550, 5050, 2.25, 2.85, "red clump", { shape: "circle", lx: 5050, ly: 2.55, xanchor: "right", yanchor: "middle", size: 9, layer: "above", outline: false }),
+        zone(3300, 4500, 3.4, 3.95, "young / pre-MS ≈", { lx: 3300, ly: 3.4, xanchor: "right", yanchor: "bottom", size: 9, outline: false }),
         label(5772, 4.44, "☉ Sun", { arrow: true, ax: 0, ay: 30, xanchor: "center", yanchor: "top", size: 9 }),
         ),
       ),

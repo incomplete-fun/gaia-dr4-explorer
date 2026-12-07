@@ -45,7 +45,7 @@ export default function AstroParams({ d }: { d: SourceData }) {
       >
         {kielPts.length ? <Kiel points={kielPts} /> : <div className="empty">No Teff/log g pair available.</div>}
         <p className="note">
-          How to read: both axes are reversed so that hot stars are on the left and large, evolved stars at the top, as in an HR diagram. Dotted outlines mark where the main populations
+          How to read: both axes are reversed so that hot stars are on the left and large, evolved stars at the top, as in an HR diagram. Grey labels name where the main populations
           typically lie (approximate); each marker is one module&apos;s estimate for this source, and the values are listed in a lower corner.
         </p>
       </Card>
@@ -57,7 +57,7 @@ export default function AstroParams({ d }: { d: SourceData }) {
         <CMD gs={gs} />
         <p className="note">
           How to read: absolute magnitude M_G = G + 5 log₁₀ ϖ[mas] − 10 puts every star at a common distance. Dust makes a star fainter and redder (small arrow), so the observed point
-          lies down and to the right of the dereddened one. Dotted outlines are approximate population regions.
+          lies down and to the right of the dereddened one. Grey labels name the main populations (approximate positions); the dotted band follows the main sequence.
         </p>
       </Card>
 
