@@ -1,0 +1,187 @@
+# Gaia DR4 Explorer
+
+Type a Gaia DR4 `source_id` (e.g. `2014658283977848192`) and the app fetches every DR4 table that
+contains the source, plus the DataLink products (epoch photometry, epoch RVs, RVS/XP spectra, epoch
+astrometry, GSP-Phot MCMC), and renders them across eight tabs:
+
+| Tab | Contents |
+|---|---|
+| Overview | key numbers, Aladin Lite sky view, CMD, Galactic position, data-product inventory, external links |
+| Astrometry | distance posterior, proper-motion ellipses, predicted sky path, correlation matrix, RUWE and σϖ vs G against a DR4 sample, epoch-astrometry residuals with an independent 5-parameter refit |
+| Kinematics & orbit | U/V/W, Toomre diagram (Galactocentric), U–V plane, 2-Gyr orbit in an MWPotential2014-like potential (x–y, R–z, r(t)/z(t)), orbital parameters with Monte-Carlo ranges; optional assumed RV |
+| Photometry & variability | G/BP/RP light curves, generalised Lomb–Scargle periodogram + Fourier-fit folding, colour evolution, GSPC SED, vari_* statistics and classifier probabilities, period–amplitude diagram against DR4 RR Lyrae / Cepheids / LPVs |
+| Spectra & RV | epoch RVs with the published orbit and O−C, mean & epoch RVS spectra (dynamic spectrum by time or orbital phase), Ca II triplet velocity profiles, RVS transit coverage, calibrated Gaia DR3 BP/RP spectrum (GAVO mirror), DR4 XP prototype spectrum of the source's SOM neuron, XP coefficients, epoch XP spectra |
+| Binarity / NSS | orbital elements (incl. Campbell elements from Thiele–Innes), photocentre orbit, RV model, nss_masses, correlation matrix |
+| Astrophysical parameters | Kiel diagram + CMD, physical HR diagram (FLAME L vs Teff with constant-radius lines), per-epoch parameters (ap_rvs_epoch / ap_xp_epoch), per-module comparison, GSP-Phot MCMC posteriors, GSP-Spec abundances, DSC, FLAME |
+| Field & neighbours | cone search, survey overlay, field map, vector-point diagram, field CMD, parallax / proper-motion distributions, neighbour table |
+| All tables | every table/row with column descriptions; CSV/JSON download |
+
+Every plot is annotated to explain itself: reference lines and thresholds (e.g. RUWE 1.4, γ, ±RMS),
+labelled regions (main sequence, giants, white dwarfs; thin/thick disc/halo), direction hints
+("↑ brighter", "← hotter"), the source's own values written on the plot, and a "How to read"
+caption under each card. Shared helpers are in `components/annot.ts`; note that on log axes Plotly
+places annotations in log10 units but shapes in data units, so panels with log axes convert
+positions locally.
+
+## Status / verification
+
+- **Verified against the live ESA archive:** every catalogue-table view, including the kinematics,
+  quality-context, physical-HRD, epoch-parameter, RVS-transit, period–amplitude and field-distribution
+  plots; the table probe, cone search, input validation, not-found state, and the production build
+  (`next build` + `next start`).
+- **Cache verified locally:** against a SQLite file and against a local libSQL server (`sqld`) over
+  HTTP, which is the same client path Turso uses. Checked: a second visit makes zero TAP calls,
+  HIT and MISS bodies are byte-identical (64-bit IDs included), the probe hits on reload, two
+  concurrent cold requests create one ESA job, and an unreachable database falls back to ESA.
+  Not yet run against a real Turso database.
+- **Orbit model sanity checks:** circular speed 220 km/s at 8 kpc; energy drift ~1e-6 over 2 Gyr; the
+  Sun's own orbit comes out nearly circular (e ≈ 0.07); Gaia BH3 comes out retrograde and eccentric
+  (halo).
+- **DataLink products verified against real DR4 data.** ESA's DataLink data server
+  (`/data-server/data`) has returned HTTP 503 since DR4 came out (confirmed from outside this machine
+  too). Every DataLink panel now falls back to ESA's bulk-download repository
+  (`https://cdn.gea.esac.esa.int/Gaia/gdr4/`, VOParquet files), reading just one source's rows with
+  HTTP range requests (see *How it works*). With real DR4 data this checks the epoch RVs, mean RVS
+  spectrum, Ca II profiles, XP coefficients, epoch photometry, epoch XP spectra, epoch RVS spectra,
+  epoch astrometry and GSP-Phot MCMC panels. Two results confirm the conventions: the epoch-astrometry
+  refit reproduces the catalogue parallax and proper motion (e.g. ϖ 0.176 vs 0.1757 mas), and Gaia
+  BH3's epoch RVs fall on its published orbit with O−C RMS 1.5 km/s.
+  Limits of the fallback: epoch RVS spectra, epoch XP spectra and epoch astrometry are in the
+  repository only for the "golden sample" (nominally G_RVS < 14 / G < 16; some bright stars are
+  missing), and the UI says so. Products with no bulk equivalent (`EPOCH_PHOTOMETRY_CCD`,
+  `EPOCH_ASTROMETRY_BRIGHT`, `EPOCH_PARAMETERS_RVS_DOUBLE`, the epoch flags) still need DataLink.
+  The direct DataLink path (VOTable parsing) has still not been tested against a live server.
+- **Extra spectra:** the calibrated Gaia DR3 BP/RP spectrum (400–800 nm, GAVO Data Center mirror,
+  matched through `dr3_neighbourhood`) and the DR4 XP prototype spectrum of the source's UCA/OA SOM
+  neuron (`ap_class` → `*_neuron_xp_spectra`). Verified with live data. The OA branch is untested:
+  none of the test sources had an OA neuron.
+
+## Run locally
+
+Requires Node.js ≥ 22.
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run build && npm start   # production check
+```
+
+## Deploy to Vercel
+
+1. **Create the project.** Either run `npx vercel link` in this folder (no git needed; the CLI
+   uploads the folder), or `git init`, commit, push to GitHub/GitLab and import the repository in
+   Vercel (framework preset: Next.js) to get automatic deploys on every push. `.gitignore` already
+   excludes `node_modules`, `.next`, `.vercel`, `.env*` and the local `.cache/`.
+2. **Add the cache database (Turso, free tier).** In the Vercel dashboard open *Storage → Create
+   Database → Turso Cloud* (or run `vc i tursocloud` with the Vercel CLI, as the Marketplace page shows)
+   and connect it to the project. The integration sets `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`;
+   nothing else is required: the schema is created (and migrated) on first use. Pick a European
+   location for the database, close to the functions (`cdg1`, Paris, in `vercel.json`).
+3. **Deploy:** `npx vercel` (preview) then `npx vercel --prod`. If the Turso variables were added
+   after the first deploy, redeploy so the functions pick them up.
+4. **Check the cache** (optional): set `CACHE_STATS_TOKEN` in the project, then
+   `curl -H "Authorization: Bearer $TOKEN" https://<app>/api/cache`. Every API response also carries
+   an `X-Cache: HIT|MISS` header.
+
+Without the Turso variables the app still works; it just queries ESA for every uncached request.
+For local development `.env.example` lists all variables; with none set, a SQLite file
+(`.cache/gaia-cache.db`) is used.
+
+Deployment notes:
+- `vercel.json` pins functions to `cdg1` (Paris), the Vercel region nearest to ESA's archive in Madrid.
+- The API routes run on the Node.js runtime with `maxDuration = 60`. The archive is slow under load,
+  so `/api/tap` waits ≈9 s and otherwise returns an async job id that the browser polls; every
+  function invocation stays short.
+- Vercel limits buffered function responses to 4.5 MB; large DataLink products are streamed.
+- The ESA archive sends no CORS headers, which is why the browser goes through these routes.
+- Outbound hosts: `gea.esac.esa.int` (TAP + DataLink), `cdn.gea.esac.esa.int` (bulk-download
+  fallback) and `dc.g-vo.org` (DR3 XP spectra). No API keys are needed for any of them.
+- `/api/dr3xp` reads the Gaia DR3 sampled XP spectrum from the GAVO Data Center TAP service
+  (`https://dc.g-vo.org/tap`, table `gdr3spec.spectra`); it is the only non-ESA data source.
+
+## Caching
+
+DR4 is a frozen release, so a finished result never changes. Three layers keep load off ESA:
+
+1. **Turso (libSQL/SQLite) result cache** (`lib/server/cache.ts`), shared by all visitors and
+   persistent across deployments. Every successful upstream answer is stored once, gzipped, with
+   typed metadata. The schema is created and migrated automatically (`schema_migrations` records
+   the applied versions):
+
+   | Table / view | Contents |
+   |---|---|
+   | `results` | One row per cached answer: `key` (versioned request key, e.g. `tap:v1:table:gaia_source:<id>`), `kind` (`probe`, `table`, `cone`, `neuron`, `datalink`, `bulk`, `dr3xp`), `product` (table name / DataLink type / cone radius), `source_id`, `upstream` (`esa-tap`, `esa-datalink`, `esa-bulk`, `gavo-tap`), `format` (`json` or `raw` upstream bytes), `n_rows` (0 = source absent from that product), `raw_bytes`, `stored_bytes`, `fetch_ms` (upstream latency), `created_at`, `hits`, `last_hit_at`, `body` (gzip). Indexed by source and by kind/product. |
+   | `sources` | Every DR4 source looked up: `lookups` (page loads), `first_seen_at`, `last_seen_at`. |
+   | `jobs` | In-flight ESA TAP jobs, one per result key, so concurrent visitors share one archive job. Rows disappear when the result is stored or the job fails. |
+   | `cache_summary` (view) | Entries, rows, bytes, hits and mean upstream latency per kind and upstream. |
+   | `source_summary` (view) | Per source: lookups, first/last seen, cached results, bytes, hits. |
+
+   Inspect it with `turso db shell <db> "SELECT * FROM cache_summary"` (or `sqlite3
+   .cache/gaia-cache.db` locally), or via `GET /api/cache` (see *Deploy*). Hit counters and lookup
+   counts are written after the response is sent (`after()`), so they never slow a request.
+
+   - *Keys:* `tap:v1:table:<table>:<id>`, `tap:v1:probe:<id>`, `tap:v1:cone:<ra>:<dec>:<r>`,
+     `tap:v1:neuron:<som>:<neuron_id>`, `dl:v1:<TYPE>:<id>`, `cdn:v1:<TYPE>:<id>` (bulk-download
+     fallback), `gavo:v1:dr3xp:<dr3_id>`. TAP results are stored as the JSON the API returns;
+     DataLink products as the raw upstream bytes, so parser fixes apply without refetching.
+   - *One job per query:* concurrent visitors share a single archive job via `jobs`, and the result
+     is stored by whichever request sees it finish. Failed or aborted jobs release their claim, so a
+     retry starts a fresh job.
+   - *Successes only:* errors, 503s and aborted jobs are never cached; empty results (source not in
+     a table) are.
+   - *Best-effort:* any database problem (missing credentials, timeout, quota) is logged once and the
+     request falls through to the upstream. Bump `CACHE_VERSION` to invalidate everything.
+2. **Vercel CDN**: successful responses carry `s-maxage=31536000, immutable`. This cache is per
+   deployment and per region, which is why the database layer exists.
+3. **Browser**: `max-age=86400`.
+
+In addition, after a 5xx from the DataLink server the function stops calling it for 60 s, and the
+cone search only accepts the radii the UI offers (bounded key space).
+
+Turso's free plan (from https://turso.tech/pricing, December 2026): 100 databases, 5 GB storage,
+500 million row reads and 10 million row writes per month. A fully explored source costs roughly
+30–40 kB compressed for the catalogue tables (plus up to a few MB if its DataLink products are
+large), so the free tier holds thousands of sources. Each cache hit also costs one row write (the hit counter), and a
+full page view is roughly 40–60 hits, so the 10 M monthly writes cover on the order of 200 000 page
+views. Remove the `UPDATE results SET hits …` in `cacheGet` if writes ever become the limit. Turso documents no explicit row-size limit;
+values above 4 MB compressed are not stored.
+
+## How it works
+
+- `lib/server/tap.ts` — async TAP jobs on `https://gea.esac.esa.int/tap-server/tap`; JSON output
+  is sanitised (`NaN`) and 64-bit IDs are parsed losslessly. Only server-built, whitelisted queries
+  are run (table name from `lib/tables.ts`, numeric `source_id`, validated cone parameters).
+- `lib/server/datalink.ts` — `https://gea.esac.esa.int/data-server/data` (RETRIEVAL_TYPE=…,
+  RELEASE=Gaia DR4); parses zip / gzip / VOTable (TABLEDATA, BINARY, BINARY2) / CSV / JSON.
+- `lib/client/useSourceData.ts` — probes all 91 DR4 tables with `source_id` in one UNION query, then
+  loads present tables (4 at a time) and the DataLink products indicated by `all_source_flags`.
+- `public/bg/*.json` — small, unbiased background samples for the CMD, Kiel diagram, sky map,
+  Toomre/U–V diagrams, RUWE/σϖ context, physical HR diagram and period–amplitude diagram. Each file
+  records the ADQL selection it came from (`random_index` subsets, or `MOD(source_id, 97)` for LPVs).
+- `lib/server/cdn.ts` — DataLink fallback that reads ESA's bulk-download VOParquet files. It picks the
+  file from the source's HEALPix region (`source_id >> 35`) with the index in `lib/server/cdn-index.json`
+  (rebuild with `python3 scripts/build-cdn-index.py`), binary-searches the region's files using their
+  footers, then fetches only the pages holding the source's rows via the Parquet offset index
+  ([hyparquet](https://github.com/hyparam/hyparquet)). Typically 5–50 range requests, 0.2–1.7 s.
+- `lib/galpot.ts` — Galactocentric transformation and leapfrog orbit integration in an
+  MWPotential2014-like potential (R0 = 8 kpc, V0 = 220 km/s, Schönrich et al. 2010 solar motion).
+
+### Testing without the data server
+
+In development you can point DataLink at local files:
+`DATALINK_MOCK_DIR=/path/to/dir npm run dev`, where the directory contains `<RETRIEVAL_TYPE>.zip`
+or `.xml` (ignored in production builds).
+
+## Conventions used
+
+- Epoch times: BJD(TCB) − 2455197.5 d; `obs_time_tcb` in ns since J2010.0; reference epoch J2017.5.
+- `rvs_transit_description.ccd_obs_times` and `ap_*_epoch.observation_time` are on-board mission
+  time (OBMT) in ns, even where the schema says "d" (`OBMT = 204800 × (transit_id >> 17)` matches
+  them exactly). They are converted with OBMT revolution 1078.3795 = 2014-07-25T10:30 UTC and
+  6 h per revolution, accurate to minutes, which is fine for plotting but not for timing work.
+- Corrected parallax = `parallax − tentative_parallax_bias`.
+- RVS grid 846–870 nm, 0.025 nm step (vacuum); XP mean spectra are shown as Hermite coefficients.
+- Model curves (RV orbit, photocentre orbit, Fourier fits, distance posterior) are computed in the
+  browser from the published parameters and are labelled as such.
+
+Data: ESA/Gaia/DPAC, Gaia Data Release 4. Sky imagery: CDS Aladin Lite / HiPS.
