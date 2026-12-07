@@ -81,7 +81,7 @@ function Progress({ d }: { d: SourceData }) {
   const done = all.filter((s) => s.state === "done").length;
   const errs = all.filter((s) => s.state === "error").length;
   return (
-    <div className="note" style={{ textAlign: "right" }}>
+    <div className="note progress">
       {loading > 0 ? (
         <span className="status" style={{ justifyContent: "flex-end", padding: 0 }}>
           <span className="spinner" /> fetching {loading} product{loading > 1 ? "s" : ""} · {done} loaded
@@ -91,6 +91,22 @@ function Progress({ d }: { d: SourceData }) {
           {done} products loaded{errs ? ` · ${errs} unavailable` : ""}
         </span>
       )}
+      <div className="reload-buttons">
+        <button
+          className="small"
+          onClick={d.loadMissing}
+          title="Retry only what failed to load (for example while the archive was busy or ESA's DataLink server was down). Everything already shown is kept."
+        >
+          Load missing{errs ? ` (${errs})` : ""}
+        </button>
+        <button
+          className="small"
+          onClick={d.reloadAll}
+          title="Fetch everything for this source again from the Gaia archive instead of the cache, and replace the cached copies. Copies fetched in the last 10 minutes are reused, so repeated clicks do not hammer the archive."
+        >
+          Reload all
+        </button>
+      </div>
     </div>
   );
 }

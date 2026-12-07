@@ -32,7 +32,7 @@ export default function Overview({ d, go }: { d: SourceData; go: (tab: string) =
   const dist = plxc && plxc > 0 && eplx && plxc / eplx > 5 ? 1000 / plxc : null;
   const pmTot = num(gs?.pmra) != null && num(gs?.pmdec) != null ? Math.hypot(num(gs?.pmra)!, num(gs?.pmdec)!) : null;
   // Neighbours for the sky view: a 3′ cone covers the 4′-wide field including its corners.
-  const cone = useCone(ra, dec, 3);
+  const cone = useCone(d, ra, dec, 3);
   const stars = useMemo(() => (cone.state === "done" ? skyStars(cone.rows, d.sourceId, gs) : undefined), [cone, d.sourceId, gs]);
 
   return (

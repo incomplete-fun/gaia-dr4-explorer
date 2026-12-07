@@ -136,9 +136,21 @@ DR4 is a frozen release, so a finished result never changes. Three layers keep l
      a table) are.
    - *Best-effort:* any database problem (missing credentials, timeout, quota) is logged once and the
      request falls through to the upstream. Bump `CACHE_VERSION` to invalidate everything.
-2. **Vercel CDN**: successful responses carry `s-maxage=31536000, immutable`. This cache is per
-   deployment and per region, which is why the database layer exists.
-3. **Browser**: `max-age=86400`.
+2. **Vercel CDN**: successful responses carry `s-maxage=86400` (one day). This cache is per
+   deployment and per region, which is why the database layer exists; the short lifetime lets a
+   reload (below) reach other visitors within a day.
+3. **Browser**: `max-age=3600`.
+
+The page header has two buttons:
+
+- **Load missing** retries only what failed: the probe, catalogue tables, DataLink products and the
+  panels' own queries (neighbour cone, DR3 spectrum, SOM prototype). Errors are never cached, so
+  this goes to the upstream for exactly those items.
+- **Reload all** fetches everything for the source again with `refresh=1`. The server then ignores
+  cached copies older than 10 minutes (`REFRESH_MIN_AGE_MS` in `lib/server/cache.ts`), fetches them
+  from the upstream and overwrites them; newer copies are still served, so repeated clicks cannot
+  hammer the archive. `refresh=1` responses are `no-store`. Useful if a cached answer was wrong or
+  incomplete; DR4 itself does not change.
 
 In addition, after a 5xx from the DataLink server the function stops calling it for 60 s, and the
 cone search only accepts the radii the UI offers (bounded key space).

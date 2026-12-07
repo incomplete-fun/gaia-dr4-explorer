@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { dr3Xp, tapQuery, type Dr3Xp } from "@/lib/client/api";
-import { tableStatus, truthy, type SourceData } from "@/lib/client/useSourceData";
+import { tableStatus, truthy, useRetryFailed, type SourceData } from "@/lib/client/useSourceData";
 import { fmt, num } from "@/lib/astro";
 import { rowsAsObjects, type TableResult } from "@/lib/types";
 import { Card, ErrorLine, KV, Loading } from "../ui";
@@ -51,16 +51,20 @@ export function Dr3XpCard({ d }: { d: SourceData }) {
   const [n, setN] = useState(0); // retry counter
 
   const matchId = match?.id ?? null;
+  const refresh = d.refresh;
   useEffect(() => {
     if (!matchId) return;
     const ac = new AbortController();
     setRes({ state: "loading" });
-    dr3Xp(matchId, ac.signal).then(
+    dr3Xp(matchId, ac.signal, refresh).then(
       (data) => setRes({ state: "done", data }),
       (e: Error) => !ac.signal.aborted && setRes({ state: "error", error: e.message }),
     );
     return () => ac.abort();
-  }, [matchId, n]);
+    // d.gen: "Reload all" starts over
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matchId, n, d.gen]);
+  useRetryFailed(d, res.state === "error", () => setN((k) => k + 1));
 
   const hint =
     "Gaia DR3 mean BP/RP spectrum, externally calibrated and sampled every 10 nm (400–800 nm), from the GAVO Data Center mirror. " +
@@ -157,13 +161,15 @@ export function PrototypeXpCard({ d }: { d: SourceData }) {
   const [res, setRes] = useState<Load<{ uca?: TableResult; oa?: TableResult }>>({ state: "idle" });
   const [n, setN] = useState(0);
 
+  const refresh = d.refresh;
   useEffect(() => {
     if (!ucaId && !oaId) return;
     let live = true;
     setRes({ state: "loading" });
+    const r: Record<string, string> = refresh ? { refresh: "1" } : {};
     Promise.all([
-      ucaId ? tapQuery({ preset: "neuron", som: "uca", id: ucaId }) : Promise.resolve(undefined),
-      oaId ? tapQuery({ preset: "neuron", som: "oa", id: oaId }) : Promise.resolve(undefined),
+      ucaId ? tapQuery({ preset: "neuron", som: "uca", id: ucaId, ...r }) : Promise.resolve(undefined),
+      oaId ? tapQuery({ preset: "neuron", som: "oa", id: oaId, ...r }) : Promise.resolve(undefined),
     ]).then(
       ([uca, oa]) => live && setRes({ state: "done", data: { uca, oa } }),
       (e: Error) => live && setRes({ state: "error", error: e.message }),
@@ -171,7 +177,10 @@ export function PrototypeXpCard({ d }: { d: SourceData }) {
     return () => {
       live = false;
     };
-  }, [ucaId, oaId, n]);
+    // d.gen: "Reload all" starts over
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ucaId, oaId, n, d.gen]);
+  useRetryFailed(d, res.state === "error", () => setN((k) => k + 1));
 
   const hint =
     "DR4 XP spectrum of the self-organised-map neuron this source was assigned to by the unsupervised classification (UCA) and, for outliers, the outlier analysis (OA). " +

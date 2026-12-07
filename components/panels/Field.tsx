@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import type { SourceData } from "@/lib/client/useSourceData";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRetryFailed, type SourceData } from "@/lib/client/useSourceData";
 import { tapQuery } from "@/lib/client/api";
 import { fmt, num } from "@/lib/astro";
 import { rowsAsObjects, type Row, type TableResult } from "@/lib/types";
@@ -23,16 +23,24 @@ export default function Field({ d }: { d: SourceData }) {
     if (ra == null || dec == null) return;
     const r = radius;
     setRes({ state: "loading" });
-    tapQuery({ preset: "cone", ra: ra.toFixed(8), dec: dec.toFixed(8), r: (radius / 60).toFixed(5) }, undefined, () => setRes({ state: "loading", slow: true })).then(
+    const p: Record<string, string> = { preset: "cone", ra: ra.toFixed(8), dec: dec.toFixed(8), r: (radius / 60).toFixed(5) };
+    if (d.refresh) p.refresh = "1";
+    tapQuery(p, undefined, () => setRes({ state: "loading", slow: true })).then(
       (data) => setRes({ state: "done", data, r }),
       (e: Error) => setRes({ state: "error", error: e.message }),
     );
   };
-  // auto-run once coordinates are known
+  // auto-run once coordinates are known, and again after "Reload all"
+  const gen0 = useRef(d.gen);
   useEffect(() => {
-    if (ra != null && res.state === "idle") run();
+    if (ra == null) return;
+    if (res.state === "idle" || d.gen !== gen0.current) {
+      gen0.current = d.gen;
+      run();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ra]);
+  }, [ra, d.gen]);
+  useRetryFailed(d, res.state === "error", run);
 
   const rows = useMemo(() => (res.data ? rowsAsObjects(res.data) : []), [res.data]);
   const nb = rows.filter((r) => String(r.source_id) !== d.sourceId);

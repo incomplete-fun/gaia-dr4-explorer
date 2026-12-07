@@ -23,6 +23,28 @@ export interface SourceData {
   dl: (type: string) => DatalinkResult | null;
   loadTable: (name: string) => void;
   loadDatalink: (type: string) => void;
+  /** "Reload all": fetch everything again, asking the server to bypass cached copies (see `refresh`). */
+  reloadAll: () => void;
+  /** "Load missing": retry only what failed (probe, tables, DataLink products, and panel-local queries via `retry`). */
+  loadMissing: () => void;
+  /** Bumped by reloadAll; panel-local queries include it in their effect dependencies to start over. */
+  gen: number;
+  /** True after reloadAll for this source: requests carry refresh=1 so the server re-fetches stale cache entries. */
+  refresh: boolean;
+  /** Bumped by loadMissing; panel-local queries that failed re-run when it changes (useRetryFailed). */
+  retry: number;
+}
+
+/** Re-run a panel-local query when the user asks to load missing data and that query had failed. */
+export function useRetryFailed(d: SourceData, failed: boolean, rerun: () => void) {
+  const seen = useRef(d.retry);
+  const latest = useRef({ failed, rerun });
+  latest.current = { failed, rerun };
+  useEffect(() => {
+    if (d.retry === seen.current) return;
+    seen.current = d.retry;
+    if (latest.current.failed) latest.current.rerun();
+  }, [d.retry]);
 }
 
 /** Whether a catalogue table is still on its way, finished, failed, or not present for this source. */
@@ -92,6 +114,11 @@ export function useSourceData(sourceId: string): SourceData {
   const dlLimit = useRef(createLimiter(3));
   const abort = useRef<AbortController | null>(null);
   const started = useRef<Set<string>>(new Set());
+  const [gen, setGen] = useState(0);
+  const [retry, setRetry] = useState(0);
+  // The source a "Reload all" was requested for; requests for it carry refresh=1 until another source is opened.
+  const refreshFor = useRef<string | null>(null);
+  const fresh = () => refreshFor.current === sourceId;
 
   const loadTable = useCallback(
     (name: string, force = false) => {
@@ -101,7 +128,7 @@ export function useSourceData(sourceId: string): SourceData {
       const signal = abort.current?.signal;
       setTables((s) => ({ ...s, [name]: { state: "loading" } }));
       tapLimit.current(() =>
-        tapQuery({ preset: "table", table: name, id: sourceId }, signal, () =>
+        tapQuery({ preset: "table", table: name, id: sourceId, ...(fresh() ? { refresh: "1" } : {}) }, signal, () =>
           setTables((s) => ({ ...s, [name]: { state: "loading", slow: true } })),
         ),
       ).then(
@@ -123,7 +150,7 @@ export function useSourceData(sourceId: string): SourceData {
       started.current.add(key);
       const signal = abort.current?.signal;
       setDls((s) => ({ ...s, [type]: { state: "loading" } }));
-      dlLimit.current(() => datalink(type, sourceId, signal)).then(
+      dlLimit.current(() => datalink(type, sourceId, signal, fresh())).then(
         (data) => setDls((s) => ({ ...s, [type]: { state: "done", data } })),
         (e: Error) => {
           if (signal?.aborted) return;
@@ -135,29 +162,36 @@ export function useSourceData(sourceId: string): SourceData {
     [sourceId],
   );
 
-  // Stage 1: the main row, the routing flags and the "which tables contain this source" probe.
-  useEffect(() => {
-    abort.current?.abort();
-    abort.current = new AbortController();
-    started.current = new Set();
-    setTables({});
-    setDls({});
+  const runProbe = useCallback(() => {
+    const signal = abort.current?.signal;
     setProbe({ state: "loading" });
-    const signal = abort.current.signal;
-    loadTable("gaia_source");
-    loadTable("all_source_flags");
-    tapQuery({ preset: "probe", id: sourceId }, signal, () => setProbe({ state: "loading", slow: true })).then(
+    tapQuery({ preset: "probe", id: sourceId, ...(refreshFor.current === sourceId ? { refresh: "1" } : {}) }, signal, () =>
+      setProbe({ state: "loading", slow: true }),
+    ).then(
       (res) => {
         const counts: Record<string, number> = {};
         for (const r of rowsAsObjects(res)) counts[String(r.table_name)] = Number(r.n);
         setProbe({ state: "done", data: counts });
       },
       (e: Error) => {
-        if (!signal.aborted) setProbe({ state: "error", error: e.message });
+        if (!signal?.aborted) setProbe({ state: "error", error: e.message });
       },
     );
+  }, [sourceId]);
+
+  // Stage 1: the main row, the routing flags and the "which tables contain this source" probe.
+  // Re-runs from scratch on "Reload all" (gen).
+  useEffect(() => {
+    abort.current?.abort();
+    abort.current = new AbortController();
+    started.current = new Set();
+    setTables({});
+    setDls({});
+    loadTable("gaia_source");
+    loadTable("all_source_flags");
+    runProbe();
     return () => abort.current?.abort();
-  }, [sourceId, loadTable]);
+  }, [sourceId, loadTable, runProbe, gen]);
 
   // Stage 2: every table the probe found, in priority order.
   useEffect(() => {
@@ -204,5 +238,18 @@ export function useSourceData(sourceId: string): SourceData {
     },
     loadTable: (n) => loadTable(n, true),
     loadDatalink: (t) => loadDatalink(t, true),
+    reloadAll: () => {
+      refreshFor.current = sourceId;
+      setGen((g) => g + 1);
+    },
+    loadMissing: () => {
+      if (probe.state === "error") runProbe();
+      for (const [n, st] of Object.entries(tables)) if (st.state === "error") loadTable(n, true);
+      for (const [t, st] of Object.entries(dls)) if (st.state === "error") loadDatalink(t, true);
+      setRetry((r) => r + 1);
+    },
+    gen,
+    refresh: refreshFor.current === sourceId,
+    retry,
   };
 }

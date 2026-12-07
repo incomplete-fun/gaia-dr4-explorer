@@ -533,6 +533,15 @@ table.data tr:hover td {
   overflow: hidden;
   background: #000;
 }
+.progress {
+  text-align: right;
+}
+.reload-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+}
 .sky-legend {
   display: flex;
   flex-wrap: wrap;

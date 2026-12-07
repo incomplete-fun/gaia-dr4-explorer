@@ -7,7 +7,8 @@ type Envelope<T> = { status: "done"; result: T } | { status: "pending"; job: str
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<{ http: number; body: Envelope<T> }> {
-  const res = await fetch(url, { signal });
+  // A "reload" request must not be answered from the browser's HTTP cache either.
+  const res = await fetch(url, { signal, cache: /[?&]refresh=1\b/.test(url) ? "no-store" : "default" });
   let body: Envelope<T>;
   try {
     body = (await res.json()) as Envelope<T>;
@@ -72,11 +73,12 @@ async function pollJob(job: string, signal?: AbortSignal): Promise<TableResult> 
   throw new Error("The archive did not finish the query within 8 minutes.");
 }
 
-export async function datalink(type: string, id: string, signal?: AbortSignal): Promise<DatalinkResult> {
+/** `refresh`: ask the server to re-fetch cached copies older than a few minutes ("Reload all"). */
+export async function datalink(type: string, id: string, signal?: AbortSignal, refresh = false): Promise<DatalinkResult> {
   let attempt = 0;
   for (;;) {
     const { http, body } = await getJson<DatalinkResult>(
-      `/api/datalink?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`,
+      `/api/datalink?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}${refresh ? "&refresh=1" : ""}`,
       signal,
     );
     if (body.status === "done") return body.result;
@@ -99,8 +101,8 @@ export interface Dr3Xp {
 }
 
 /** Gaia DR3 sampled mean XP spectrum from the GAVO mirror (see app/api/dr3xp). */
-export async function dr3Xp(dr3Id: string, signal?: AbortSignal): Promise<Dr3Xp> {
-  const { body } = await getJson<Dr3Xp>(`/api/dr3xp?id=${encodeURIComponent(dr3Id)}`, signal);
+export async function dr3Xp(dr3Id: string, signal?: AbortSignal, refresh = false): Promise<Dr3Xp> {
+  const { body } = await getJson<Dr3Xp>(`/api/dr3xp?id=${encodeURIComponent(dr3Id)}${refresh ? "&refresh=1" : ""}`, signal);
   if (body.status === "done") return body.result;
   throw new Error(body.status === "error" ? body.error : "Unexpected response");
 }
