@@ -88,6 +88,11 @@ For local development `.env.example` lists all variables; with none set, a SQLit
 (`.cache/gaia-cache.db`) is used.
 
 Deployment notes:
+- Node.js is pinned to `24.x` (`engines` in `package.json`), so Vercel will not switch major
+  versions on its own.
+- `vercel.json` runs install and build with `npm_config_cache_dir` removed from the environment.
+  Vercel's build image sets that variable, which current npm does not recognise; npm already
+  ignores it, so removing it only silences the `Unknown env config "cache-dir"` warning.
 - `vercel.json` pins functions to `cdg1` (Paris), the Vercel region nearest to ESA's archive in Madrid.
 - The API routes run on the Node.js runtime with `maxDuration = 60`. The archive is slow under load,
   so `/api/tap` waits ≈9 s and otherwise returns an async job id that the browser polls; every
