@@ -89,6 +89,8 @@ positions locally.
   neuron (`ap_class` → `*_neuron_xp_spectra`). Verified with live data. The OA branch is untested:
   none of the test sources had an OA neuron.
 
+**Find similar spectra** in the calibrated DR4 spectrum card compares a local, colour-selected sample. The ranking, normalised overlay and pointwise residual errors use the same DR4 calibration as the main plot.
+
 The `/images` browser steps through Sky Mapper observations of the nine DR4 crowded
 fields by acquisition time. Field & neighbours can limit the list to footprints
 containing a source position. Preview pixels come from the primary FITS image and

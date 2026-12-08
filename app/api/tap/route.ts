@@ -51,6 +51,16 @@ function buildQuery(sp: URLSearchParams): { adql: string; key: string } {
       key: `tap:${CACHE_VERSION}:compare:${ids.join(",")}`,
     };
   }
+  if (preset === "spectral-twins") {
+    const id = sp.get("id") ?? "";
+    const ra=num(sp.get("ra"),0,360), dec=num(sp.get("dec"),-90,90), colour=num(sp.get("colour"),-100,100);
+    if (!isValidSourceId(id) || ra==null || dec==null || colour==null) throw new UpstreamError("Invalid spectral search",400);
+    const adql = `SELECT TOP 12 g.source_id, ABS(g.bp_rp - (${colour})) AS colour_difference FROM gaiadr4.gaia_source AS g
+      JOIN gaiadr4.all_source_flags AS f ON g.source_id = f.source_id
+      WHERE 1 = CONTAINS(POINT(g.ra,g.dec),CIRCLE(${ra},${dec},1)) AND f.has_xp = 'true'
+      AND g.bp_rp IS NOT NULL AND g.source_id <> ${id} ORDER BY colour_difference, g.source_id`;
+    return {adql,key: `tap:${CACHE_VERSION}:spectral-twins:${id}:${ra}:${dec}:${colour}`};
+  }
   if (preset === "release-report") {
     const id = sp.get("id") ?? "";
     if (!isValidSourceId(id)) throw new UpstreamError("Invalid DR3 source_id", 400);
