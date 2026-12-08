@@ -1,5 +1,6 @@
 "use client";
 
+import { XpOverlay } from "./CalibratedXp";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -48,7 +49,7 @@ export default function CompareSources({ input }: { input: string }) {
     return () => ctl.abort();
   }, [selection, attempt]);
 
-  return <Card title="Compare Gaia DR4 sources" hint={`Enter up to ${MAX_COMPARE} source IDs, separated by spaces, commas or new lines.`}>
+  return <><Card title="Compare Gaia DR4 sources" hint={`Enter up to ${MAX_COMPARE} source IDs, separated by spaces, commas or new lines.`}>
     <form className="controls compare-form" onSubmit={(e) => {
       e.preventDefault();
       try {
@@ -64,5 +65,5 @@ export default function CompareSources({ input }: { input: string }) {
     {selection.ids.length > 0 && <Gate st={result} label="Source measurements" onRetry={() => setAttempt(attempt + 1)}>
       {(rows) => <ComparisonTable rows={rows} ids={selection.ids} />}
     </Gate>}
-  </Card>;
+  </Card>{selection.ids.length >= 2 && <XpOverlay ids={selection.ids} />}</>;
 }

@@ -27,14 +27,12 @@ interface Product {
   dir: keyof typeof INDEX;
   /** Only the brightest sources are in the repository (the "golden sample"). */
   limit?: string;
-  /** Columns not worth transferring (the XP correlation matrices are ~90% of each row). */
-  skip?: string[];
 }
 
 /** DataLink retrieval types that have a bulk-download equivalent. */
 export const CDN_PRODUCTS: Record<string, Product> = {
   MEAN_SPECTRUM_RVS: { dir: "Spectroscopy/RvsMeanSpectrum" },
-  MEAN_SPECTRUM_XP: { dir: "Spectroscopy/XpContinuousMeanSpectrum", skip: ["bp_coefficient_correlations", "rp_coefficient_correlations"] },
+  MEAN_SPECTRUM_XP: { dir: "Spectroscopy/XpContinuousMeanSpectrum" },
   EPOCH_PARAMETERS_RVS_SINGLE: { dir: "Spectroscopy/RvsEpochParametersSingle" },
   EPOCH_PARAMETERS_RVS_DOUBLE: { dir: "Spectroscopy/RvsEpochParametersDouble" },
   EPOCH_PHOTOMETRY: { dir: "Photometry/EpochPhotometry" },
@@ -166,7 +164,6 @@ export async function fetchFromCdn(type: string, sourceId: string): Promise<Tabl
     fieldNames.push(md.schema[i].name);
     skipSubtree();
   }
-  const columnsWanted = fieldNames.filter((n) => !product.skip?.includes(n));
   const vo = voFields(md);
 
   // A source's rows (one per transit for epoch products) can straddle a row-group boundary, so
@@ -189,14 +186,14 @@ export async function fetchFromCdn(type: string, sourceId: string): Promise<Tabl
     rowStart += n;
   }
   if (first < 0) return empty;
-  const rows = await parquetReadObjects({ file: hit.file, metadata: md, columns: columnsWanted, rowStart: first, rowEnd: last + 1, compressors, useOffsetIndex: true });
-  const columns: Column[] = columnsWanted.map((name) => {
+  const rows = await parquetReadObjects({ file: hit.file, metadata: md, columns: fieldNames, rowStart: first, rowEnd: last + 1, compressors, useOffsetIndex: true });
+  const columns: Column[] = fieldNames.map((name) => {
     const meta = vo.get(name.toLowerCase());
     return { name, datatype: null, arraysize: null, unit: meta?.unit ?? null, description: meta?.description ?? null, ucd: meta?.ucd ?? null };
   });
   return {
     columns,
-    rows: rows.map((r) => columnsWanted.map((name) => jsonValue(name, r[name]))),
+    rows: rows.map((r) => fieldNames.map((name) => jsonValue(name, r[name]))),
     file: `${CDN_BASE}/${hit.path}`,
   };
 }

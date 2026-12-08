@@ -68,7 +68,7 @@ export function Dr3XpCard({ d }: { d: SourceData }) {
 
   const hint =
     "Gaia DR3 mean BP/RP spectrum, externally calibrated and sampled every 10 nm (400–800 nm), from the GAVO Data Center mirror. " +
-    "This is the DR3 counterpart's spectrum (34 months of data); DR4's own mean spectrum is the coefficient card below, which needs ESA's data server. " +
+    "This is the DR3 counterpart's spectrum (34 months of data); The calibrated DR4 spectrum is shown separately. " +
     "Dotted lines mark Balmer lines (strong in A/B stars) and Na D; shaded bands mark the TiO molecular bands of M stars (only where present) and the 640–680 nm range where the BP and RP halves are joined. " +
     "Gaia observes from space, so there are no telluric (atmospheric) bands such as the O₂ A-band.";
 

@@ -10,7 +10,7 @@ astrometry, GSP-Phot MCMC), and renders them across eight tabs:
 | Astrometry | distance posterior, proper-motion ellipses, predicted sky path, correlation matrix, RUWE and σϖ vs G against a DR4 sample, epoch-astrometry residuals with an independent 5-parameter refit |
 | Kinematics & orbit | U/V/W, Toomre diagram (Galactocentric), U–V plane, 2-Gyr orbit in an MWPotential2014-like potential (x–y, R–z, r(t)/z(t)), orbital parameters with Monte-Carlo ranges; optional assumed RV |
 | Photometry & variability | G/BP/RP light curves, generalised Lomb–Scargle periodogram + Fourier-fit folding, colour evolution, GSPC SED, vari_* statistics and classifier probabilities, period–amplitude diagram against DR4 RR Lyrae / Cepheids / LPVs |
-| Spectra & RV | single- and double-lined epoch RVs with published Keplerian curves, component uncertainties and O−C residuals, mean & epoch RVS spectra (dynamic spectrum by time or orbital phase), Ca II triplet velocity profiles, RVS transit coverage, calibrated Gaia DR3 BP/RP spectrum (GAVO mirror), DR4 XP prototype spectrum of the source's SOM neuron, XP coefficients, epoch XP spectra |
+| Spectra & RV | single- and double-lined epoch RVs with published Keplerian curves, component uncertainties and O−C residuals, mean & epoch RVS spectra (dynamic spectrum by time or orbital phase), Ca II triplet velocity profiles, RVS transit coverage, calibrated DR4 BP/RP flux with covariance bands, calibrated Gaia DR3 BP/RP spectrum (GAVO mirror), DR4 XP prototype spectrum of the source's SOM neuron, XP coefficients, epoch XP spectra |
 | Binarity / NSS | orbital elements (incl. Campbell elements from Thiele–Innes), photocentre orbit, RV model, nss_masses, correlation matrix |
 | Astrophysical parameters | Kiel diagram + CMD, physical HR diagram (FLAME L vs Teff with constant-radius lines), per-epoch parameters (ap_rvs_epoch / ap_xp_epoch), per-module comparison, GSP-Phot MCMC posteriors, GSP-Spec abundances, DSC, FLAME |
 | Field & neighbours | cone search, survey overlay, field map, vector-point diagram, field CMD, parallax / proper-motion distributions, neighbour table |
@@ -70,6 +70,12 @@ positions locally.
   Applying the NSS exchange flag to velocity, uncertainty and validity together gives 12 assigned
   transits with primary/secondary Keplerian residual RMS of 1.59/1.61 km/s. Transits with a null
   assignment are plotted separately and are excluded from component residuals.
+- The DR4 spectral view and two-source overlay on `/compare` use GaiaXPy 3.0.0's basic
+  inverse bases, coefficient corrections, and BP/RP merge weights, on its 336–1020 nm grid.
+  Shading propagates the full within-band coefficient covariance. The 685 flux and error
+  samples for source 2014658283977848192 were checked against GaiaXPy. Rebuild the
+  bundled model with `python3 scripts/build-xp-calibration.py PATH_TO_GAIAXPY_3.0.0_WHEEL`.
+  The BSD license is in `public/calibration/LICENCE`. [GaiaXPy release](https://pypi.org/project/GaiaXPy/3.0.0/)
 - **Extra spectra:** the calibrated Gaia DR3 BP/RP spectrum (400–800 nm, GAVO Data Center mirror,
   matched through `dr3_neighbourhood`) and the DR4 XP prototype spectrum of the source's UCA/OA SOM
   neuron (`ap_class` → `*_neuron_xp_spectra`). Verified with live data. The OA branch is untested:
@@ -223,7 +229,7 @@ or `.xml` (ignored in production builds).
   them exactly). They are converted with OBMT revolution 1078.3795 = 2014-07-25T10:30 UTC and
   6 h per revolution, accurate to minutes, which is fine for plotting but not for timing work.
 - Corrected parallax = `parallax − tentative_parallax_bias`.
-- RVS grid 846–870 nm, 0.025 nm step (vacuum); XP mean spectra are shown as Hermite coefficients.
+- RVS grid 846–870 nm, 0.025 nm step (vacuum); DR4 XP mean spectra are available as both coefficients and calibrated flux.
 - Model curves (RV orbit, photocentre orbit, Fourier fits, distance posterior) are computed in the
   browser from the published parameters and are labelled as such.
 

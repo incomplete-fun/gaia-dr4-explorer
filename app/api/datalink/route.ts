@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
     // Mock mode never touches the cache, so synthetic files cannot leak into a shared database.
     const useCache = !datalinkMockDir();
     const key = `dl:${CACHE_VERSION}:${type}:${id}`;
-    const cdnKey = `cdn:${CACHE_VERSION}:${type}:${id}`;
+    const cdnKey = `cdn:${CACHE_VERSION}:${type}:${id}${type === "MEAN_SPECTRUM_XP" ? ":cov" : ""}`;
     const hasCdn = type in CDN_PRODUCTS;
     let tables: Array<TableResult & { file: string }>;
     let source: "datalink" | "cdn" = "datalink";
@@ -70,7 +70,7 @@ export async function GET(req: NextRequest) {
         source,
         ...(truncated ? { truncated: true } : {}),
         ...(source === "cdn" && CDN_PRODUCTS[type]?.limit ? { coverage: `golden sample, nominally ${CDN_PRODUCTS[type].limit}` } : {}),
-        tables: tables.map((t) => ({ ...t, rows: t.rows.map((r) => r.map((c) => compact(c))) })),
+        tables: type === "MEAN_SPECTRUM_XP" ? tables : tables.map((t) => ({ ...t, rows: t.rows.map((r) => r.map((c) => compact(c))) })),
       },
     };
     const body = JSON.stringify(payload);

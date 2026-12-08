@@ -10,6 +10,7 @@ import { Card, Gate, KV, Loading, Toggle } from "../ui";
 import Plot, { palette } from "../Plot";
 import { ann, band, corner, hline, label, span, vline, type AnnParts } from "../annot";
 import DoubleRv from "./DoubleRv";
+import { CalibratedXpCard } from "../CalibratedXp";
 import { Dr3XpCard, PrototypeXpCard } from "./XpSpectra";
 import type { Row } from "@/lib/types";
 
@@ -133,10 +134,11 @@ export default function Spectroscopy({ d }: { d: SourceData }) {
         </Gate>
       </Card>
 
+      <CalibratedXpCard d={d} />
       <Dr3XpCard d={d} />
       <PrototypeXpCard d={d} />
 
-      <Card title="Mean BP/RP spectrum" hint="DR4 publishes the mean XP spectrum as Hermite-basis coefficients (MEAN_SPECTRUM_XP). Shown here are the coefficients themselves; converting them to flux needs the DR4 basis functions (e.g. GaiaXPy). The bases are ordered so the first few coefficients carry the overall shape of the spectrum (the spectral energy distribution) and higher orders add finer detail. n_relevant_bases (vertical cut) is how many leading coefficients the pipeline keeps as relevant; beyond it it treats the coefficients as noise. Individual coefficients below the cut can still be close to their σ." className="span-12">
+      <Card title="Mean BP/RP spectrum" hint="DR4 publishes the mean XP spectrum as Hermite-basis coefficients (MEAN_SPECTRUM_XP). The calibrated flux is plotted above. The bases are ordered so the first few coefficients carry the overall shape of the spectrum (the spectral energy distribution) and higher orders add finer detail. n_relevant_bases (vertical cut) is how many leading coefficients the pipeline keeps as relevant; beyond it it treats the coefficients as noise. Individual coefficients below the cut can still be close to their σ." className="span-12">
         <Gate st={d.datalink["MEAN_SPECTRUM_XP"]} label="mean XP spectrum" onRetry={() => d.loadDatalink("MEAN_SPECTRUM_XP")} absent="No mean BP/RP spectrum is published for this source.">
           {(dl) => <XpCoefficients dl={dl} xs={d.row("xp_summary")} />}
         </Gate>

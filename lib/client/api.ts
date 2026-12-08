@@ -84,7 +84,7 @@ export async function datalink(type: string, id: string, signal?: AbortSignal, r
   for (;;) {
     const { http, body } = await getJson<DatalinkResult>(
       // Version the URL to bypass HTTP responses cached before VOTable status validation.
-      `/api/datalink?v=2&type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}${refresh ? "&refresh=1" : ""}`,
+      `/api/datalink?v=${type === "MEAN_SPECTRUM_XP" ? 3 : 2}&type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}${refresh ? "&refresh=1" : ""}`,
       signal,
     );
     if (body.status === "done") return body.result;
