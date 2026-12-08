@@ -44,6 +44,8 @@ In the Photometry tab, select a light-curve point or visit from the list to insp
 
 Periodogram & folding includes the spectral window of the accepted visits, competing period folds and a brightness-versus-scan-angle plot joined by transit ID.
 
+**Export plot notebook** downloads a Python 3 `.ipynb` from each Plotly figure with editable traces, layout and current axis ranges. The notebook embeds the displayed figure and lists the archive requests for the view. Folded light curves also retrieve the epoch data, apply the chosen band and quality mask, and recompute the phases and weighted Fourier fit with NumPy. The exported measurements are available offline.
+
 **Copy analysis link** on a source saves the active tab and its controls in the URL, including the
 photometric band and fold period, the applied field radius and the assumed radial velocity.
 Existing links such as `#photometry` continue to open with the default settings.

@@ -421,6 +421,7 @@ function FoldView({ ep, periods, d }: { ep: EpochPhot; periods: Array<{ label: s
         {folded && (
           <>
             <Plot
+              foldRecipe={period ? {id:d.sourceId,band,period,harmonics:nh,photometry:ep} : undefined}
               height={340}
               data={[
                 ...[0, 1].map((off) => ({

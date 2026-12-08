@@ -1,6 +1,7 @@
 "use client";
 
 import type { DatalinkResult, TableResult } from "../types";
+import { rememberPlotRequest } from "./plot-requests";
 
 type Envelope<T> = { status: "done"; result: T } | { status: "pending"; job: string | null } | { status: "error"; error: string };
 
@@ -23,6 +24,7 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<{ http: nu
  * hands back a job id which we keep polling. Transient upstream failures (503 overload) are retried.
  */
 export async function tapQuery(params: Record<string, string>, signal?: AbortSignal, onPending?: () => void): Promise<TableResult> {
+  rememberPlotRequest("/api/tap?"+new URLSearchParams(params));
   // The archive aborts jobs that exceed its execution-time cap when it is overloaded; those usually succeed on a retry.
   for (let attempt = 0; ; attempt++) {
     try {
@@ -80,6 +82,7 @@ async function pollJob(job: string, deadline: number, signal?: AbortSignal): Pro
 
 /** `refresh`: ask the server to re-fetch cached copies older than a few minutes ("Reload all"). */
 export async function datalink(type: string, id: string, signal?: AbortSignal, refresh = false): Promise<DatalinkResult> {
+  rememberPlotRequest("/api/datalink?"+new URLSearchParams({type,id}));
   let attempt = 0;
   for (;;) {
     const { http, body } = await getJson<DatalinkResult>(
@@ -108,6 +111,7 @@ export interface Dr3Xp {
 
 /** Gaia DR3 sampled mean XP spectrum from the GAVO mirror (see app/api/dr3xp). */
 export async function dr3Xp(dr3Id: string, signal?: AbortSignal, refresh = false): Promise<Dr3Xp> {
+  rememberPlotRequest("/api/dr3xp?id="+encodeURIComponent(dr3Id));
   const { body } = await getJson<Dr3Xp>(`/api/dr3xp?id=${encodeURIComponent(dr3Id)}${refresh ? "&refresh=1" : ""}`, signal);
   if (body.status === "done") return body.result;
   throw new Error(body.status === "error" ? body.error : "Unexpected response");

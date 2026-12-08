@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { plotNotebook, type FoldRecipe } from "@/lib/notebook";
+import { plotRequests } from "@/lib/client/plot-requests";
+import { download } from "./ui";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type AnyObj = Record<string, any>;
@@ -90,7 +93,7 @@ export default function Plot({
   layout = {},
   height = 340,
   config = {},
-  onClick, onSelected,
+  onClick, onSelected, foldRecipe,
 }: {
   data: AnyObj[];
   layout?: AnyObj;
@@ -98,6 +101,7 @@ export default function Plot({
   config?: AnyObj;
   onClick?: (ev: any) => void;
   onSelected?: (ev: any) => void;
+  foldRecipe?: FoldRecipe;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onClick, onSelected });
@@ -158,5 +162,18 @@ export default function Plot({
   }, []);
 
   if (err) return <div className="status error">Plot failed: {err}</div>;
-  return <div ref={ref} className="plot" style={{ minHeight: height }} />;
+  function exportNotebook() {
+    const heading=ref.current?.closest("section, .card")?.querySelector("h2,h3")?.textContent;
+    const title=foldRecipe ? "Folded "+foldRecipe.band+" light curve" : heading || layout.yaxis?.title?.text || "Gaia DR4 plot";
+    const shown=deepMerge(baseLayout(),{...layout,height});
+    const current=(ref.current as AnyObj | null)?.layout;
+    for (const key of Object.keys(current ?? {})) {
+      if (/^[xy]axis\d*$/.test(key) && Array.isArray(current[key]?.range))
+        shown[key]={...shown[key],range:current[key].range,autorange:false};
+    }
+    const notebook=plotNotebook(title,window.location.href,data,shown,plotRequests(),foldRecipe);
+    download(title.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,70)+".ipynb",JSON.stringify(notebook),"application/x-ipynb+json");
+  }
+  return <><div ref={ref} className="plot" style={{ minHeight: height }} />
+    <button type="button" className="small notebook-export" onClick={exportNotebook}>Export plot notebook</button></>;
 }
