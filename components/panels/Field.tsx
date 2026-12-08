@@ -17,7 +17,7 @@ import { ClusterMembers } from "../ClusterMembers";
 import { ResidualImage } from "../ResidualImage";
 
 export default function Field({ d }: { d: SourceData }) {
-  const gs = d.row("gaia_source");
+  const gs = d.row("gaia_source") ?? d.row("all_source_astrometry");
   const ra = num(gs?.ra);
   const dec = num(gs?.dec);
   const [applied, setApplied] = useAnalysisValue("radius", "1", CONE_RADII_ARCMIN.map(String));
@@ -44,7 +44,10 @@ export default function Field({ d }: { d: SourceData }) {
   const nb = rows.filter((r) => String(r.source_id) !== d.sourceId);
   const stars = useMemo(() => (res.state === "done" ? skyStars(rows, d.sourceId, gs) : undefined), [res.state, rows, d.sourceId, gs]);
 
-  if (ra == null || dec == null) return <div className="empty">Waiting for the source position…</div>;
+  if (ra == null || dec == null) return <div className="grid">
+    <ResidualImage d={d} />
+    <p className="span-12 empty">The field charts require a catalogue position.</p>
+  </div>;
 
   return (
     <div className="grid">
