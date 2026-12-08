@@ -34,6 +34,8 @@ In Field, lasso a proper-motion group and restrict its parallax to see the candi
 
 In the Photometry tab, select a light-curve point or visit from the list to inspect its G/BP/RP measurements, available epoch spectrum, radial velocities and processing flags. The inspector joins exact transit IDs and the analysis link preserves the selected visit.
 
+Periodogram & folding includes the spectral window of the accepted visits, competing period folds and a brightness-versus-scan-angle plot joined by transit ID.
+
 **Copy analysis link** on a source saves the active tab and its controls in the URL, including the
 photometric band and fold period, the applied field radius and the assumed radial velocity.
 Existing links such as `#photometry` continue to open with the default settings.

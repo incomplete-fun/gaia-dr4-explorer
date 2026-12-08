@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import VisitInspector from "./VisitInspector";
+import { PeriodReliability } from "../PeriodReliability";
 import { useAnalysisValue } from "@/lib/client/analysisView";
 import type { SourceData } from "@/lib/client/useSourceData";
 import { epochPhotometry, type EpochPhot } from "@/lib/products";
@@ -277,13 +278,13 @@ function LightCurves({ d, ep }: { d: SourceData; ep: EpochPhot | null }) {
         </p>
       )}
       {view === "time" && <VisitInspector d={d} ep={ep} visit={visit} select={setVisit} />}
-      {view === "fold" && <FoldView ep={ep} periods={periods} />}
+      {view === "fold" && <FoldView ep={ep} periods={periods} d={d} />}
       {view === "cmd" && <ColourEvolution ep={ep} />}
     </>
   );
 }
 
-function FoldView({ ep, periods }: { ep: EpochPhot; periods: Array<{ label: string; period: number }> }) {
+function FoldView({ ep, periods, d }: { ep: EpochPhot; periods: Array<{ label: string; period: number }>; d: SourceData }) {
   const p = palette();
   const color: Record<Band, string> = { G: p.g, BP: p.bp, RP: p.rp };
   const [selectedBand, setBand] = useAnalysisValue("band", "G", BANDS);
@@ -305,7 +306,7 @@ function FoldView({ ep, periods }: { ep: EpochPhot; periods: Array<{ label: stri
   }, [s]);
 
   const pg = useMemo(() => {
-    if (t.length < 10) return null;
+    if (t.length < 10 || Math.max(...t) <= Math.min(...t)) return null;
     const freqs = freqGrid(t, 1 / (2 * (Math.max(...t) - Math.min(...t))), fmax, 8, 30000);
     const power = lombScargle(t, y, dy, freqs);
     let best = 0;
@@ -462,6 +463,8 @@ function FoldView({ ep, periods }: { ep: EpochPhot; periods: Array<{ label: stri
           </>
         )}
       </div>
+      {period && <PeriodReliability times={t} mags={y} freqs={pg.freqs} power={pg.power} best={pg.best}
+        period={period} series={s} astrometry={d.dl("EPOCH_ASTROMETRY")} band={band} />}
     </div>
   );
 }
