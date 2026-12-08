@@ -1,5 +1,7 @@
 // Generated from the Gaia archive TAP /tables endpoint (gaiadr4 schema).
 // Tables that carry a source_id column; simulation tables excluded.
+import { rowsAsObjects, type TableResult } from "./types";
+
 export interface TableInfo { name: string; category: string; description: string; ncols: number }
 export const DR4_TABLES: TableInfo[] = [
  {
@@ -550,3 +552,18 @@ export const DR4_TABLES: TableInfo[] = [
  }
 ];
 export const DR4_TABLE_NAMES = new Set(DR4_TABLES.map((t) => t.name));
+
+/** A successful inventory contains one nonnegative count for every table in the UNION. */
+export function probeCounts(result: TableResult): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const row of rowsAsObjects(result)) {
+    const n = typeof row.n === "string" && /^\d+$/.test(row.n) ? Number(row.n) : row.n;
+    if (typeof row.table_name === "string" && DR4_TABLE_NAMES.has(row.table_name) && typeof n === "number" && Number.isSafeInteger(n) && n >= 0) {
+      counts[row.table_name] = n;
+    }
+  }
+  if (Object.keys(counts).length !== DR4_TABLE_NAMES.size || result.rows.length !== DR4_TABLE_NAMES.size) {
+    throw new Error("The archive returned an incomplete catalogue table inventory.");
+  }
+  return counts;
+}

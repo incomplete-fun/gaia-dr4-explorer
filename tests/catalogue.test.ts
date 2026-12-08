@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import Tables, { catalogueExport } from "../components/panels/Tables";
+import { sourceIsAbsent, type SourceData } from "../lib/client/useSourceData";
+import type { TableResult } from "../lib/types";
+
+const id = "2014658283977848192";
+const empty: TableResult = { columns: [], rows: [] };
+const rows: TableResult = { columns: [{ name: "source_id", datatype: "long", arraysize: null, description: null, unit: null }], rows: [[id]] };
+const counts = { gaia_source: 0, all_source_flags: 0, spurious_signal: 1 };
+const initial: SourceData["tables"] = {
+  gaia_source: { state: "done", data: empty },
+  all_source_flags: { state: "done", data: empty },
+};
+
+function source(probe: SourceData["probe"], tables = initial): SourceData {
+  return {
+    sourceId: id, probe, tables, datalink: {},
+    table: (name) => tables[name]?.state === "done" ? tables[name].data : null,
+    row: () => null, rows: () => [], dl: () => null,
+    loadTable() {}, loadDatalink() {}, loadMissing() {}, reloadAll() {},
+    gen: 0, retry: 0, refresh: false,
+  };
+}
+
+test("an empty main row waits for a successful probe of the remaining tables", () => {
+  for (const probe of [{ state: "idle" }, { state: "loading" }, { state: "error", error: "busy" }] as const) {
+    assert.equal(sourceIsAbsent(source(probe)), false);
+  }
+  assert.equal(sourceIsAbsent(source({ state: "done", data: counts })), false);
+  const absent = { state: "done", data: { ...counts, spurious_signal: 0 } } as const;
+  assert.equal(sourceIsAbsent(source(absent)), true);
+  assert.equal(sourceIsAbsent(source(absent, { ...initial, gaia_source: { state: "done", data: rows } })), false);
+});
+
+test("Download all is available only when every matching catalogue table has loaded", () => {
+  const probe = { state: "done", data: { ...counts, gaia_source: 1 } } as const;
+  const tables = { ...initial, gaia_source: { state: "done", data: rows } } as const;
+  const incomplete = [
+    source({ state: "loading" }, tables), source({ state: "error", error: "busy" }, tables), source(probe, tables),
+    source(probe, { ...tables, spurious_signal: { state: "loading" } }),
+    source(probe, { ...tables, spurious_signal: { state: "error", error: "timeout" } }),
+  ];
+  for (const d of incomplete) {
+    assert.equal(catalogueExport(d), null);
+    assert.match(renderToStaticMarkup(createElement(Tables, { d })), /<button[^>]*disabled[^>]*>Download all/);
+  }
+  const d = source(probe, { ...tables, spurious_signal: { state: "done", data: rows } });
+  assert.deepEqual(catalogueExport(d), { gaia_source: rows, spurious_signal: rows });
+  assert.doesNotMatch(renderToStaticMarkup(createElement(Tables, { d })), /<button[^>]*disabled[^>]*>Download all/);
+});

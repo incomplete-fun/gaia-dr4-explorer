@@ -2,14 +2,29 @@
 
 import { useState } from "react";
 import type { SourceData } from "@/lib/client/useSourceData";
+import type { TableResult } from "@/lib/types";
 import { DR4_TABLES } from "@/lib/tables";
 import { Card, DownloadButtons, ErrorLine, Loading, ProductNotice, RecordTable, RowsTable, download } from "../ui";
+
+/** The full export becomes available when the probe and all expected table loads have finished. */
+export function catalogueExport(d: SourceData): Record<string, TableResult> | null {
+  if (d.probe.state !== "done") return null;
+  const tables: Record<string, TableResult> = {};
+  for (const [name, count] of Object.entries(d.probe.data)) {
+    if (count === 0) continue;
+    const table = d.table(name);
+    if (!table) return null;
+    tables[name] = table;
+  }
+  return Object.keys(tables).length ? tables : null;
+}
 
 export default function Tables({ d }: { d: SourceData }) {
   const [q, setQ] = useState("");
   const counts = d.probe.state === "done" ? d.probe.data : null;
   const present = DR4_TABLES.filter((t) => (counts ? (counts[t.name] ?? 0) > 0 : d.tables[t.name]?.state === "done" && (d.table(t.name)?.rows.length ?? 0) > 0));
   const dlTypes = Object.keys(d.datalink);
+  const all = catalogueExport(d);
 
   return (
     <div className="grid">
@@ -18,7 +33,7 @@ export default function Tables({ d }: { d: SourceData }) {
         hint={
           counts
             ? `${present.length} of ${DR4_TABLES.length} DR4 tables with a source_id column contain this source (one UNION ALL COUNT probe).`
-            : "Probing every DR4 table…"
+            : d.probe.state === "error" ? "The catalogue table search failed." : "Probing every DR4 table…"
         }
         className="span-12"
         right={
@@ -26,10 +41,10 @@ export default function Tables({ d }: { d: SourceData }) {
             <input className="filter-input" placeholder="Filter columns by name or description…" value={q} onChange={(e) => setQ(e.target.value)} />
             <button
               className="small"
+              disabled={!all}
+              title={all ? undefined : "Available when the catalogue search and every matching table have loaded."}
               onClick={() => {
-                const all: Record<string, unknown> = {};
-                present.forEach((t) => (all[t.name] = d.table(t.name)));
-                download(`gaia_dr4_${d.sourceId}_tables.json`, JSON.stringify(all), "application/json");
+                if (all) download(`gaia_dr4_${d.sourceId}_tables.json`, JSON.stringify(all), "application/json");
               }}
             >
               Download all (JSON)
@@ -38,7 +53,6 @@ export default function Tables({ d }: { d: SourceData }) {
         }
       >
         {d.probe.state === "loading" && <Loading label="Probing all DR4 tables" slow={d.probe.slow} />}
-        {d.probe.state === "error" && <ErrorLine error={`table probe: ${d.probe.error}`} />}
         {present.map((t) => {
           const st = d.tables[t.name];
           const tab = d.table(t.name);

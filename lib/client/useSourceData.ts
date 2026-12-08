@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DatalinkResult, Row, TableResult } from "../types";
 import { firstRow, rowsAsObjects } from "../types";
+import { probeCounts } from "../tables";
 import { createLimiter, datalink, tapQuery } from "./api";
 
 export type LoadState<T> =
@@ -55,6 +56,14 @@ export function tableStatus(d: SourceData, name: string): "loading" | "done" | "
   if (st?.state === "loading") return "loading";
   if (d.probe.state !== "done") return "loading";
   return (d.probe.data[name] ?? 0) > 0 ? "loading" : "absent";
+}
+
+export function sourceIsAbsent({ tables, probe }: Pick<SourceData, "tables" | "probe">): boolean {
+  return probe.state === "done" && Object.values(probe.data).every((n) => n === 0)
+    && ["gaia_source", "all_source_flags"].every((name) => {
+      const table = tables[name];
+      return table?.state === "done" && table.data.rows.length === 0;
+    });
 }
 
 // Fetch order after the probe: the tables most of the visualisations depend on come first.
@@ -167,16 +176,11 @@ export function useSourceData(sourceId: string): SourceData {
     setProbe({ state: "loading" });
     tapQuery({ preset: "probe", id: sourceId, ...(refreshFor.current === sourceId ? { refresh: "1" } : {}) }, signal, () =>
       setProbe({ state: "loading", slow: true }),
-    ).then(
-      (res) => {
-        const counts: Record<string, number> = {};
-        for (const r of rowsAsObjects(res)) counts[String(r.table_name)] = Number(r.n);
-        setProbe({ state: "done", data: counts });
-      },
-      (e: Error) => {
-        if (!signal?.aborted) setProbe({ state: "error", error: e.message });
-      },
-    );
+    ).then((res) => {
+      if (!signal?.aborted) setProbe({ state: "done", data: probeCounts(res) });
+    }).catch((e: Error) => {
+      if (!signal?.aborted) setProbe({ state: "error", error: e.message });
+    });
   }, [sourceId]);
 
   // Stage 1: the main row, the routing flags and the "which tables contain this source" probe.

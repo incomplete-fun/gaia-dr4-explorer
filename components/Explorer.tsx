@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSourceData, type SourceData } from "@/lib/client/useSourceData";
+import { sourceIsAbsent, useSourceData, type SourceData } from "@/lib/client/useSourceData";
 import { fmt, num, sexagesimal } from "@/lib/astro";
 import { Loading, ErrorLine } from "./ui";
 import Overview from "./panels/Overview";
@@ -79,7 +79,7 @@ function Progress({ d }: { d: SourceData }) {
   const all = [...t, ...l];
   const loading = all.filter((s) => s.state === "loading").length + (d.probe.state === "loading" ? 1 : 0);
   const done = all.filter((s) => s.state === "done").length;
-  const errs = all.filter((s) => s.state === "error").length;
+  const errs = all.filter((s) => s.state === "error").length + Number(d.probe.state === "error");
   const partial = l.filter((s) => s.state === "done" && s.data.truncated).length;
   return (
     <div className="note progress">
@@ -126,15 +126,7 @@ export default function Explorer({ sourceId }: { sourceId: string }) {
   };
 
   const gsState = d.tables["gaia_source"];
-  const flState = d.tables["all_source_flags"];
-  const notFound =
-    gsState?.state === "done" &&
-    flState?.state === "done" &&
-    gsState.data.rows.length === 0 &&
-    flState.data.rows.length === 0 &&
-    (d.probe.state !== "done" || Object.values(d.probe.data).every((n) => n === 0));
-
-  if (notFound) {
+  if (sourceIsAbsent(d)) {
     return (
       <div className="card">
         <h2>Source not found in Gaia DR4</h2>
@@ -152,6 +144,7 @@ export default function Explorer({ sourceId }: { sourceId: string }) {
   return (
     <>
       <Header d={d} />
+      {d.probe.state === "error" && <ErrorLine error={`Catalogue table search: ${d.probe.error}`} onRetry={d.loadMissing} />}
       {gsState?.state === "loading" && !d.row("gaia_source") && <Loading label="Querying the Gaia archive" slow={gsState.slow} />}
       {gsState?.state === "error" && <ErrorLine error={`gaia_source: ${gsState.error}`} onRetry={() => d.loadTable("gaia_source")} />}
       <nav className="tabs" role="tablist">

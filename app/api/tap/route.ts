@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { DR4_TABLE_NAMES, DR4_TABLES } from "@/lib/tables";
+import { DR4_TABLE_NAMES, DR4_TABLES, probeCounts } from "@/lib/tables";
 import { isValidJobId, submitJob, waitForJob, UpstreamError } from "@/lib/server/tap";
-import { CACHE_VERSION, cacheGet, cachePut, claimJob, keyForJob, noteLookup, releaseJob, releaseSubmission, setPendingJob } from "@/lib/server/cache";
+import { CACHE_VERSION, cacheGet, cachePut, cacheRead, claimJob, keyForJob, noteLookup, releaseJob, releaseSubmission, setPendingJob } from "@/lib/server/cache";
 import { isValidSourceId } from "@/lib/ids";
 import type { TableResult } from "@/lib/types";
 
@@ -78,6 +78,15 @@ function json(body: string, status: number, cacheControl: string, xCache?: strin
 const done = (resultJson: string, cc: string, xCache: string) => json(`{"status":"done","result":${resultJson}}`, 200, cc, xCache);
 const pending = (job: string | null) => json(JSON.stringify({ status: "pending", job }), 202, "no-store");
 
+const probeKeyPrefix = `tap:${CACHE_VERSION}:probe:`;
+function cachedResult(key: string, refresh: boolean) {
+  if (!key.startsWith(probeKeyPrefix)) return cacheGet(key, { refresh });
+  return cacheRead(key, (raw) => {
+    probeCounts(JSON.parse(raw.toString("utf8")));
+    return raw;
+  }, { refresh });
+}
+
 /** Serialise once, store under `key` (if known) and release the pending claim. */
 async function store(key: string | null, job: string, result: TableResult, startedAt: number | null): Promise<string> {
   const text = JSON.stringify(result);
@@ -91,7 +100,16 @@ async function store(key: string | null, job: string, result: TableResult, start
 /** Wait on an archive job; a failed or aborted job frees its claim so a retry submits a fresh one. */
 async function wait(job: string, key: string | null) {
   try {
-    return (await waitForJob(job, SERVER_WAIT_MS)).result;
+    const { result } = await waitForJob(job, SERVER_WAIT_MS);
+    if (result && key?.startsWith(probeKeyPrefix)) {
+      try {
+        probeCounts(result);
+      } catch (error) {
+        await releaseJob(key, job);
+        throw error;
+      }
+    }
+    return result;
   } catch (e) {
     if (key && e instanceof UpstreamError && [404, 410, 422].includes(e.status)) await releaseJob(key, job);
     throw e;
@@ -118,7 +136,7 @@ export async function GET(req: NextRequest) {
     const cc = refresh ? "no-store" : CACHE_DONE;
     // Every page load starts with the catalogue probe: count it as a lookup of that source.
     if (sp.get("preset") === "probe" && sp.get("poll") !== "1") noteLookup(sp.get("id")!);
-    const hit = await cacheGet(key, { refresh });
+    const hit = await cachedResult(key, refresh);
     if (hit) return done(hit.toString("utf8"), cc, "HIT");
 
     // One archive job per query: if another visitor is already running it, share that job.
@@ -126,7 +144,7 @@ export async function GET(req: NextRequest) {
     if (!claim.owner) return pending(claim.job);
     if (claim.claimedAt !== null) {
       // Another job may have finished between our initial miss and this successful claim.
-      const again = await cacheGet(key, { refresh });
+      const again = await cachedResult(key, refresh);
       if (again) {
         await releaseSubmission(key, claim.claimedAt);
         return done(again.toString("utf8"), cc, "HIT");
@@ -143,7 +161,7 @@ export async function GET(req: NextRequest) {
     }
     if (claim.claimedAt !== null) await setPendingJob(key, claim.claimedAt, job);
     const ownedKey = claim.claimedAt === null ? null : key;
-    const result = await wait(job, ownedKey);
+    const result = await wait(job, key);
     if (!result) return pending(job);
     return done(await store(ownedKey, job, result, startedAt), cc, "MISS");
   } catch (e) {

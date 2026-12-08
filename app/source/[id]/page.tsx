@@ -20,7 +20,7 @@ export default async function SourcePage({ params }: { params: Promise<{ id: str
       </header>
       <main className="page">
         {isValidSourceId(id) ? (
-          <Explorer sourceId={id} />
+          <Explorer key={id} sourceId={id} />
         ) : (
           <div className="status error">“{id}” is not a valid Gaia source_id.</div>
         )}

@@ -12,6 +12,7 @@ import { GET as tap } from "../app/api/tap/route";
 import { tapQuery } from "../lib/client/api";
 import { cacheGet, cachePut, claimJob, releaseJob, releaseSubmission, setPendingJob } from "../lib/server/cache";
 import { parseAny, parseVOTable } from "../lib/server/datalink";
+import { DR4_TABLES } from "../lib/tables";
 
 const dir = mkdtempSync(join(tmpdir(), "gaia-archive-test-"));
 const dbUrl = `file:${join(dir, "cache.db")}`;
@@ -161,6 +162,31 @@ test("a stale submitter or poller cannot replace a newer claim or publish over i
   } finally {
     db.close();
   }
+});
+
+test("a failed job releases its claim and an incomplete inventory can be retried", async (t) => {
+  let submissions = 0;
+  const counts = DR4_TABLES.map(({ name }) => [name, 0]);
+  const metadata = [{ name: "table_name", datatype: "char" }, { name: "n", datatype: "long" }];
+  t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === "POST") {
+      submissions++;
+      return new Response(null, { status: 303, headers: { location: `/async/probe-job-${submissions}` } });
+    }
+    if (String(url).endsWith("/phase")) return new Response(submissions === 1 ? "ERROR" : "COMPLETED");
+    if (String(url).endsWith("/error")) return new Response("Archive query failed");
+    return Response.json({ metadata, data: submissions === 2 ? counts.slice(1) : counts });
+  });
+  const query = () => tap(request("tap?preset=probe&id=203"));
+  assert.equal((await query()).status, 422);
+  const incomplete = await query();
+  assert.equal(incomplete.status, 502);
+  assert.match((await incomplete.json()).error, /incomplete catalogue/);
+  assert.equal(await cacheGet("tap:v1:probe:203"), null);
+  const complete = await query();
+  assert.deepEqual((await complete.json()).result.rows, counts);
+  assert.equal((await query()).headers.get("x-cache"), "HIT");
+  assert.equal(submissions, 3);
 });
 
 test("the client polls the original preset until it receives an archive job ID", async (t) => {
