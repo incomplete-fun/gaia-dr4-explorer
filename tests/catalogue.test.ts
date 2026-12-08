@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import Tables, { catalogueExport } from "../components/panels/Tables";
 import { sourceIsAbsent, type SourceData } from "../lib/client/useSourceData";
-import { normaliseSourceInput } from "../lib/ids";
+import { parseSourceInput } from "../lib/ids";
 import type { TableResult } from "../lib/types";
 
 const id = "2014658283977848192";
@@ -28,11 +28,14 @@ function source(probe: SourceData["probe"], tables = initial): SourceData {
 
 test("source search validates the whole input and preserves exact IDs", () => {
   for (const value of [id, ` Gaia DR4 ${id} `, `DR3 ${id}`, `gaia edr3 ${id}`, "2,014,658,283,977,848,192", "2_014_658_283_977_848_192"]) {
-    assert.equal(normaliseSourceInput(value), id);
+    assert.equal(parseSourceInput(value)?.id, id);
   }
-  assert.equal(normaliseSourceInput("9223372036854775807"), "9223372036854775807");
+  assert.deepEqual(parseSourceInput("9223372036854775807"), { id: "9223372036854775807", release: "DR4" });
+  for (const release of ["DR1", "DR2", "EDR3", "DR3", "DR4"]) {
+    assert.deepEqual(parseSourceInput(`gaia ${release.toLowerCase()} ${id}`), { id, release });
+  }
   for (const value of ["", "0", "9223372036854775808", `1${id}`, `DR4 1${id}`, `text ${id}`, `DR4 ${id} extra`, "-123", "1.23", "1 23"]) {
-    assert.equal(normaliseSourceInput(value), null, value);
+    assert.equal(parseSourceInput(value), null, value);
   }
 });
 

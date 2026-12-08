@@ -202,3 +202,18 @@ test("the client polls the original preset until it receives an archive job ID",
     `/api/tap?preset=probe&id=${id}&refresh=1`, `/api/tap?preset=probe&id=${id}&refresh=1&poll=1`, "/api/tap?job=ready-job",
   ]);
 });
+
+test("a DR3 lookup returns all candidate DR4 identifiers at full precision", async (t) => {
+  const other = "2014658283977848193";
+  t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === "POST") {
+      assert.match((init.body as URLSearchParams).get("QUERY")!, new RegExp(`WHERE dr3_source_id = ${id} ORDER BY angular_distance$`));
+      return new Response(null, { status: 303, headers: { location: "/async/dr3-candidates" } });
+    }
+    if (String(url).endsWith("/phase")) return new Response("COMPLETED");
+    return new Response(`{"metadata":[{"name":"source_id","datatype":"long"}],"data":[[${other}],[${id}]]}`);
+  });
+  assert.equal((await tap(request("tap?preset=dr3&id=invalid"))).status, 400);
+  const res = await tap(request(`tap?preset=dr3&id=${id}`));
+  assert.deepEqual((await res.json()).result.rows, [[other], [id]]);
+});

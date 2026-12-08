@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { sourceIsAbsent, useSourceData, type SourceData } from "@/lib/client/useSourceData";
 import { fmt, num, sexagesimal } from "@/lib/astro";
@@ -131,11 +132,8 @@ export default function Explorer({ sourceId }: { sourceId: string }) {
       <div className="card">
         <h2>Source not found in Gaia DR4</h2>
         <p className="hint">
-          No DR4 table contains source_id <code>{sourceId}</code>. DR4 identifiers can differ from DR3 ones for some sources; try the{" "}
-          <a href={`https://gea.esac.esa.int/archive/`} target="_blank" rel="noreferrer">
-            archive
-          </a>{" "}
-          or a positional search.
+          No DR4 table contains source_id <code>{sourceId}</code>. If this is a DR3 identifier,{" "}
+          <Link href={`/search?dr3=${sourceId}`}>look up its DR4 counterparts</Link>.
         </p>
       </div>
     );

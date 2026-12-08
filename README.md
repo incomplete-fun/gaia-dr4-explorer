@@ -16,6 +16,10 @@ astrometry, GSP-Phot MCMC), and renders them across eight tabs:
 | Field & neighbours | cone search, survey overlay, field map, vector-point diagram, field CMD, parallax / proper-motion distributions, neighbour table |
 | All tables | every table/row with column descriptions; CSV/JSON download |
 
+A search with a `Gaia DR3` or `EDR3` prefix lists DR4 candidates from
+`gaiadr4.dr3_neighbourhood`, with angular separation in mas, ΔG and the published probable-match flag.
+Bare IDs and DR4 designations open the DR4 source directly.
+
 Every plot is annotated to explain itself: reference lines and thresholds (e.g. RUWE 1.4, γ, ±RMS),
 labelled regions (main sequence, giants, white dwarfs; thin/thick disc/halo), direction hints
 ("↑ brighter", "← hotter"), the source's own values written on the plot, and a "How to read"

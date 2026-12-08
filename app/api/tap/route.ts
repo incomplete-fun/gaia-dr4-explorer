@@ -32,6 +32,14 @@ function buildQuery(sp: URLSearchParams): { adql: string; key: string } {
     if (!isValidSourceId(id)) throw new UpstreamError("Invalid source_id", 400);
     return { adql: `SELECT * FROM gaiadr4.${table} WHERE source_id = ${id}`, key: `tap:${CACHE_VERSION}:table:${table}:${id}` };
   }
+  if (preset === "dr3") {
+    const id = sp.get("id") ?? "";
+    if (!isValidSourceId(id)) throw new UpstreamError("Invalid DR3 source_id", 400);
+    return {
+      adql: `SELECT source_id, angular_distance, magnitude_difference, probable_match FROM gaiadr4.dr3_neighbourhood WHERE dr3_source_id = ${id} ORDER BY angular_distance`,
+      key: `tap:${CACHE_VERSION}:dr3:${id}`,
+    };
+  }
   if (preset === "probe") {
     const id = sp.get("id") ?? "";
     if (!isValidSourceId(id)) throw new UpstreamError("Invalid source_id", 400);
