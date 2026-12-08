@@ -15,7 +15,7 @@ export default function Home() {
     <main className="landing">
       <h1>Gaia DR4 Explorer</h1>
       <p className="lead">
-        Enter a <code>source_id</code> to pull everything Gaia DR4 has on that source: astrometry, photometry, light curves and
+        Search by Gaia ID, object name, or sky coordinates to explore astrometry, photometry, light curves and
         periodograms, BP/RP and RVS spectra, radial velocities, binary orbits, astrophysical parameters, variability
         classifications, and every catalogue table it appears in. Data come live from the{" "}
         <a href="https://gea.esac.esa.int/archive/" target="_blank" rel="noreferrer">
@@ -24,6 +24,7 @@ export default function Home() {
         .
       </p>
       <SearchBox autoFocus />
+      <p className="note">Coordinates can be decimal degrees or sexagesimal, e.g. 14:29:43 −62:40:46.</p>
       <div className="examples">
         {EXAMPLES.map((e) => (
           <Link key={e.id} className="example" href={`/source/${e.id}`}>

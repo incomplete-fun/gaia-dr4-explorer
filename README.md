@@ -18,7 +18,10 @@ astrometry, GSP-Phot MCMC), and renders them across eight tabs:
 
 A search with a `Gaia DR3` or `EDR3` prefix lists DR4 candidates from
 `gaiadr4.dr3_neighbourhood`, with angular separation in mas, ΔG and the published probable-match flag.
-Bare IDs and DR4 designations open the DR4 source directly.
+Bare IDs and DR4 designations open the DR4 source directly. Enter ICRS coordinates in decimal
+degrees or sexagesimal (RA in hours), or an object name resolved by CDS Sesame, to search by position.
+For names with published proper motion, the cone is centred on the position propagated to J2017.5.
+Results list the nearest DR4 sources and their G magnitudes.
 
 Every plot is annotated to explain itself: reference lines and thresholds (e.g. RUWE 1.4, γ, ±RMS),
 labelled regions (main sequence, giants, white dwarfs; thin/thick disc/halo), direction hints

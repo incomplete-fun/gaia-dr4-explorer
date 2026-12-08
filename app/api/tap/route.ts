@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { DR4_TABLE_NAMES, DR4_TABLES, probeCounts } from "@/lib/tables";
 import { isValidJobId, submitJob, waitForJob, UpstreamError } from "@/lib/server/tap";
 import { CACHE_VERSION, cacheGet, cachePut, cacheRead, claimJob, keyForJob, noteLookup, releaseJob, releaseSubmission, setPendingJob } from "@/lib/server/cache";
+import { CONE_RADII_ARCMIN } from "@/lib/search";
 import { isValidSourceId } from "@/lib/ids";
 import type { TableResult } from "@/lib/types";
 
@@ -18,9 +19,6 @@ function num(v: string | null, lo: number, hi: number): number | null {
   const n = Number(v);
   return Number.isFinite(n) && n >= lo && n <= hi ? n : null;
 }
-
-/** Cone radii the UI offers, in arcmin. Other radii are refused so the cache key space stays bounded. */
-const CONE_RADII_ARCMIN = [0.25, 0.5, 1, 2, 3, 5, 10];
 
 /** Build ADQL from a fixed preset (the client can never send raw ADQL) plus its cache key. */
 function buildQuery(sp: URLSearchParams): { adql: string; key: string } {
