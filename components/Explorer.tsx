@@ -15,6 +15,7 @@ import AstroParams from "./panels/AstroParams";
 import Tables from "./panels/Tables";
 import Field from "./panels/Field";
 import Kinematics from "./panels/Kinematics";
+import { SaveTargets } from "./ObservingLists";
 
 const TABS = [
   ["overview", "Overview"],
@@ -143,6 +144,7 @@ export default function Explorer({ sourceId }: { sourceId: string }) {
           try { await navigator.clipboard.writeText(window.location.href); setCopied(window.location.href); }
           catch { setCopied("manual"); }
         }}>Copy analysis link</button>
+        <SaveTargets ids={[sourceId]} />
         <span role="status">{copied === "manual" ? "Copy the URL from your address bar." : copied && copied === window.location.href ? "Link copied" : ""}</span>
       </div>
       <nav className="tabs" role="tablist">

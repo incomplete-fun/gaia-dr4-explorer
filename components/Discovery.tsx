@@ -8,6 +8,7 @@ import { rowsAsObjects, type Row } from "@/lib/types";
 import { fmt, num } from "@/lib/astro";
 import { Card, Gate } from "./ui";
 import Plot from "./Plot";
+import { SaveTargets } from "./ObservingLists";
 
 export function Discovery({ query }: { query: string }) {
   const sp = new URLSearchParams(query);
@@ -44,6 +45,7 @@ function Sample({ rows }: { rows: Row[] }) {
         layout={{ dragmode: "select", showlegend: false, xaxis: {title:{text:"BP−RP (mag)"}}, yaxis:{title:{text:"Apparent G (mag)"},autorange:"reversed"} }}
         config={{ modeBarButtonsToRemove: ["autoScale2d"] }} onClick={ev=>select([String(ev.points[0].customdata)])} onSelected={ev=>select((ev?.points ?? []).map((p: {customdata: string})=>p.customdata))} /></>}
     {selected.length > 0 && <button onClick={()=>select([])}>Show all matches</button>}
+    {!!list.length && <div className="controls"><SaveTargets ids={list.map(r=>String(r.source_id))} /></div>}
     {!!list.length && <div className="table-wrap"><table className="data"><thead><tr>{["Gaia DR4 source", "G (mag)", "BP−RP", "Parallax (mas)", "RV (km/s)", "Class"].map(s=><th key={s}>{s}</th>)}</tr></thead>
       <tbody>{list.map(r=><tr key={String(r.source_id)}><td><Link prefetch={false} href={`/source/${r.source_id}`}>{String(r.source_id)}</Link></td>{["phot_g_mean_mag","bp_rp","parallax","radial_velocity","phot_variable_best_class"].map(k=><td key={k}>{fmt(r[k])}</td>)}</tr>)}</tbody></table></div>}
   </>;

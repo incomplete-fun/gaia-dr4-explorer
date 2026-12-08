@@ -25,6 +25,8 @@ Results list the nearest DR4 sources and their G magnitudes.
 
 Select **Compare releases** beside a DR3 counterpart for the paired measurements, uncertainties and sky offsets at J2017.5.
 
+Save a source or a Discover selection to a named **Observing list**, or import `source_id,note` CSV. Lists and notes persist in IndexedDB in the current browser. Product filters can be combined, and CSV export preserves the exact IDs and notes.
+
 **Find stars by properties** searches a sky region with archive-side magnitude, parallax, variability and product filters. Choose an editable example, inspect its ADQL, and select points on the apparent colour–magnitude diagram to open the matching sources.
 
 The **Exoplanet candidates** browser filters the published candidate catalogue by detection method and period. Open a candidate to inspect transit visits, orbital measurements or companion masses.
