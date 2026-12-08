@@ -9,6 +9,7 @@ import { planetQuery } from "@/lib/planets";
 import { asteroidQuery } from "@/lib/asteroids";
 import { dustQuery } from "@/lib/dust";
 import { availabilityQuery } from "@/lib/observing-lists";
+import { sampleDetailsQuery, twinSampleQuery } from "@/lib/sky-samples";
 import { comparisonIds } from "@/lib/compare";
 import { CONE_RADII_ARCMIN } from "@/lib/search";
 import { isValidSourceId } from "@/lib/ids";
@@ -32,7 +33,9 @@ function num(v: string | null, lo: number, hi: number): number | null {
 function buildQuery(sp: URLSearchParams): { adql: string; key: string } {
   const preset = sp.get("preset");
   const catalogueQuery = { discover: discoveryQuery, images: imageQuery, planets: planetQuery,
-    availability: availabilityQuery, dust: dustQuery, asteroids: asteroidQuery, "asteroid-track": asteroidQuery, "asteroid-spectrum": asteroidQuery };
+    availability: availabilityQuery, "dust-sample": dustQuery, "twins-sample": twinSampleQuery, "image-sample": (p:URLSearchParams)=>discoveryQuery(p,true),
+    "dust-values": sampleDetailsQuery, "xp-available": sampleDetailsQuery, "image-available": sampleDetailsQuery,
+    asteroids: asteroidQuery, "asteroid-track": asteroidQuery, "asteroid-spectrum": asteroidQuery };
   if (preset && Object.hasOwn(catalogueQuery,preset)) {
     try {
       const adql = catalogueQuery[preset as keyof typeof catalogueQuery](sp);
@@ -61,16 +64,6 @@ function buildQuery(sp: URLSearchParams): { adql: string; key: string } {
     if (!isValidSourceId(id)) throw new UpstreamError("Invalid parent source ID",400);
     return {adql:`SELECT source_id, ra, dec FROM gaiadr4.gaia_source_environment WHERE parent_source_id = ${id}`,
       key:`tap:${CACHE_VERSION}:environment:${id}`};
-  }
-  if (preset === "spectral-twins") {
-    const id = sp.get("id") ?? "";
-    const ra=num(sp.get("ra"),0,360), dec=num(sp.get("dec"),-90,90), colour=num(sp.get("colour"),-100,100);
-    if (!isValidSourceId(id) || ra==null || dec==null || colour==null) throw new UpstreamError("Invalid spectral search",400);
-    const adql = `SELECT TOP 12 g.source_id, ABS(g.bp_rp - (${colour})) AS colour_difference FROM gaiadr4.gaia_source AS g
-      JOIN gaiadr4.all_source_flags AS f ON g.source_id = f.source_id
-      WHERE 1 = CONTAINS(POINT(g.ra,g.dec),CIRCLE(${ra},${dec},1)) AND f.has_xp = 'true'
-      AND g.bp_rp IS NOT NULL AND g.source_id <> ${id} ORDER BY colour_difference, g.source_id`;
-    return {adql,key: `tap:${CACHE_VERSION}:spectral-twins:${id}:${ra}:${dec}:${colour}`};
   }
   if (preset === "release-report") {
     const id = sp.get("id") ?? "";

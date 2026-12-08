@@ -20,7 +20,7 @@ function loadModel() {
   }).catch(e => { pending = undefined; throw e; });
 }
 
-function Spectra({ products, field }: { products: { id: string; dl: DatalinkResult }[]; field?: {ra:number;dec:number;colour:number} }) {
+function Spectra({ products, field }: { products: { id: string; dl: DatalinkResult }[]; field?: {colour:number|null} }) {
   const [model, setModel] = useState<LoadState<Model>>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -61,12 +61,12 @@ function Spectra({ products, field }: { products: { id: string; dl: DatalinkResu
 
 export function CalibratedXpCard({ d }: { d: SourceData }) {
   const row=d.row("gaia_source");
-  const ra=num(row?.ra), dec=num(row?.dec), colour=num(row?.bp_rp);
+  const colour=num(row?.bp_rp);
   const dl=d.dl("MEAN_SPECTRUM_XP");
   const products=useMemo(()=>dl ? [{id:d.sourceId,dl}] : [],[d.sourceId,dl]);
   return <Card title="Calibrated DR4 BP/RP spectrum" className="span-12">
     <Gate st={d.datalink.MEAN_SPECTRUM_XP} label="mean BP/RP spectrum" absent="No mean BP/RP spectrum is available." onRetry={() => d.loadDatalink("MEAN_SPECTRUM_XP")}>
-      {() => <Spectra products={products} field={ra!=null && dec!=null && colour!=null ? {ra,dec,colour} : undefined} />}
+      {() => <Spectra products={products} field={{colour}} />}
     </Gate>
   </Card>;
 }

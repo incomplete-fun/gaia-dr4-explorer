@@ -8,7 +8,7 @@ export const PRODUCTS = { has_epoch_photometry: "Light curve", has_xp: "Mean BP/
 export const CLASSES = { RR: "RR Lyrae", CEP: "Cepheid", ECL: "Eclipsing binary", LPV: "Long-period variable" };
 export const SAMPLE_LIMIT = 300;
 
-export function discoveryQuery(sp: URLSearchParams) {
+export function discoveryQuery(sp: URLSearchParams, imageSample = false) {
   function number(key: string, min: number, max: number, required = false) {
     const raw = sp.get(key)?.trim();
     if (!raw && !required) return null;
@@ -31,7 +31,7 @@ export function discoveryQuery(sp: URLSearchParams) {
     if (!Object.hasOwn(CLASSES, v)) throw new Error("Unknown variability class.");
     conditions.push(`g.phot_variable_best_class = '${v}'`);
   }
-  if (p) {
+  if (p && !imageSample) {
     if (!Object.hasOwn(PRODUCTS, p)) throw new Error("Unknown data product.");
     joins.push("JOIN gaiadr4.all_source_flags AS f ON f.source_id = g.source_id");
     conditions.push(`f.${p} = 'true'`);
@@ -42,6 +42,6 @@ export function discoveryQuery(sp: URLSearchParams) {
     joins.push("JOIN gaiadr4.nss_two_body_orbit AS o ON o.source_id = g.source_id");
     conditions.push("o.semi_amplitude_secondary IS NOT NULL");
   }
-  return [`SELECT ${binary ? "DISTINCT " : ""}TOP ${SAMPLE_LIMIT + 1} g.source_id, g.phot_g_mean_mag, g.bp_rp, g.parallax, g.radial_velocity, g.phot_variable_best_class`,
-    "FROM gaiadr4.gaia_source AS g", ...joins, "WHERE " + conditions.join("\n  AND "), "ORDER BY g.source_id"].join("\n");
+  return [`SELECT ${binary ? "DISTINCT " : ""}TOP ${imageSample ? 1001 : SAMPLE_LIMIT + 1} g.source_id, g.phot_g_mean_mag, g.bp_rp, g.parallax, g.radial_velocity, g.phot_variable_best_class${imageSample ? ", g.phot_g_mean_mag + 0 AS sample_order" : ""}`,
+    "FROM gaiadr4.gaia_source AS g", ...joins, "WHERE " + conditions.join("\n  AND "), imageSample ? "ORDER BY sample_order" : "ORDER BY g.source_id"].join("\n");
 }

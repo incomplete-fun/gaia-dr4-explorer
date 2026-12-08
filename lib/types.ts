@@ -11,6 +11,7 @@ export interface Column {
 export interface TableResult {
   columns: Column[];
   rows: unknown[][];
+  sampleNote?: string;
 }
 
 export interface DatalinkResult {

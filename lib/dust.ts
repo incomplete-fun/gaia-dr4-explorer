@@ -5,11 +5,9 @@ export const DUST_LIMIT=1000;
 export function dustQuery(sp:URLSearchParams) {
   const ra=num(sp.get("ra")), dec=num(sp.get("dec")), r=num(sp.get("radius"));
   if (ra==null || dec==null || !validPosition(ra,dec) || r==null || r<0.001 || r>2) throw new Error("Enter valid coordinates and a radius between 0.001° and 2°.");
-  return `SELECT TOP ${DUST_LIMIT+1} g.source_id, a.distance_gspphot, a.distance_gspphot_lower, a.distance_gspphot_upper,
-    a.ag_gspphot, a.ag_gspphot_lower, a.ag_gspphot_upper FROM gaiadr4.gaia_source AS g
-    JOIN gaiadr4.ap_xp AS a ON g.source_id = a.source_id
-    WHERE 1=CONTAINS(POINT(g.ra,g.dec),CIRCLE(${ra},${dec},${r})) AND a.distance_gspphot>0 AND a.ag_gspphot IS NOT NULL
-    ORDER BY g.random_index`;
+  return `SELECT TOP ${DUST_LIMIT+1} g.source_id, g.random_index + 0 AS sample_order FROM gaiadr4.gaia_source AS g
+    WHERE 1=CONTAINS(POINT(g.ra,g.dec),CIRCLE(${ra},${dec},${r})) AND g.distance_gspphot>0 AND g.ag IS NOT NULL
+    ORDER BY sample_order`;
 }
 
 export function dustBins(rows:Row[],width:number) {

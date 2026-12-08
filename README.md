@@ -99,6 +99,8 @@ positions locally.
 
 **Find similar spectra** in the calibrated DR4 spectrum card compares a local, colour-selected sample. The ranking, normalised overlay and pointwise residual errors use the same DR4 calibration as the main plot.
 
+For dense fields, the dust, spectral-twin and residual-image searches select a sky sample before fetching product details in batches of exact IDs. The spectral search shortlists 200 stars with G < 17.5 in the target's level-6 HEALPix cell and ranks up to 12 available spectra. Residual-image discovery checks the brightest 1,000 eligible stars in the cone.
+
 The `/images` browser steps through Sky Mapper observations of the nine DR4 crowded
 fields by acquisition time. Field & neighbours can limit the list to footprints
 containing a source position. Preview pixels come from the primary FITS image and

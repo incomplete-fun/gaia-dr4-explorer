@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { createLimiter, datalink, tapQuery } from "@/lib/client/api";
+import { createLimiter, datalink } from "@/lib/client/api";
+import { skySampleQuery } from "@/lib/client/sky-samples";
 import { xpMean } from "@/lib/products";
 import { rowsAsObjects } from "@/lib/types";
 import { spectralDifference } from "@/lib/spectral-twins";
@@ -10,8 +11,8 @@ import Plot from "./Plot";
 import { ErrorLine, Loading } from "./ui";
 
 type Match = NonNullable<ReturnType<typeof spectralDifference>> & {id:string};
-export function SpectralTwins({ id, ra, dec, colour, source, model }: {
-  id:string; ra:number; dec:number; colour:number; source:CalibratedSpectrum; model:ReturnType<typeof readCalibration>;
+export function SpectralTwins({ id, colour, source, model }: {
+  id:string; colour:number|null; source:CalibratedSpectrum; model:ReturnType<typeof readCalibration>;
 }) {
   const [attempt,setAttempt]=useState(0), [matches,setMatches]=useState<Match[]|null>(null);
   const [failed,setFailed]=useState(0), [error,setError]=useState(""), [selected,setSelected]=useState("");
@@ -20,7 +21,7 @@ export function SpectralTwins({ id, ra, dec, colour, source, model }: {
     const ctl=new AbortController();
     async function search() {
       setMatches(null); setError(""); setSelected(""); setFailed(0);
-      const table=await tapQuery({preset:"spectral-twins",id,ra:String(ra),dec:String(dec),colour:String(colour)},ctl.signal);
+      const table=await skySampleQuery({preset:"spectral-twins",id,...(colour==null?{}:{colour:String(colour)})},ctl.signal);
       const limit=createLimiter(2);
       const results=await Promise.allSettled(rowsAsObjects(table).map(row=>limit(async()=>{
         ctl.signal.throwIfAborted();
@@ -36,9 +37,9 @@ export function SpectralTwins({ id, ra, dec, colour, source, model }: {
     }
     search().catch(e=>{if(!ctl.signal.aborted) setError(e.message);});
     return ()=>ctl.abort();
-  },[attempt,id,ra,dec,colour,source,model]);
+  },[attempt,id,colour,source,model]);
   const match=matches?.find(m=>m.id===selected) ?? matches?.[0];
-  return <section><h3>Spectral twins</h3><p className="note">Compare up to 12 stars within 1° with the closest BP−RP colours. Rank by RMS difference after normalising to the mean flux over the target’s available 400–900 nm samples.</p>
+  return <section><h3>Spectral twins</h3><p className="note">Sample up to 200 stars brighter than G 17.5 in the target’s level-6 HEALPix cell (0.84 square degrees), ordered by {colour==null ? "catalogue random index" : "similarity in BP−RP colour"}. Compare up to 12 published spectra by RMS difference after normalising to the mean flux over the target’s available 400–900 nm samples.</p>
     <button onClick={()=>setAttempt(n=>n+1)} disabled={!!attempt && matches===null && !error}>Find similar spectra</button>
     {error && <ErrorLine error={error} />}{!!attempt && matches===null && !error && <Loading label="Comparing calibrated spectra" />}
     {failed>0 && <p>{failed} candidate spectra could not be loaded or calibrated. Run the search again to retry.</p>}

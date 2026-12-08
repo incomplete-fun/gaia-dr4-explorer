@@ -13,7 +13,8 @@ import { SaveTargets } from "./ObservingLists";
 export function Discovery({ query }: { query: string }) {
   const sp = new URLSearchParams(query);
   let adql = "", error = "";
-  if (query) { try { adql = discoveryQuery(sp); } catch (e) { error = (e as Error).message; } }
+  const imageSample = sp.get("product")==="has_residual_image";
+  if (query) { try { adql = discoveryQuery(sp,imageSample); } catch (e) { error = (e as Error).message; } }
   const { result, retry } = useTapResult(adql ? "preset=discover&" + query : null);
   const fields = [["ra", "RA (°)"], ["dec", "Dec (°)"], ["radius", "Radius (°)"], ["bright", "Bright G limit"], ["faint", "Faint G limit"], ["plx", "Minimum parallax (mas)"], ["snr", "Minimum parallax / error"]];
   return <>
@@ -27,19 +28,21 @@ export function Discovery({ query }: { query: string }) {
     </form>
     {error && <p role="alert">{error}</p>}
     {adql && <Card title="Matching sources">
-      <Gate st={result} label="Searching the catalogue" onRetry={retry}>{(data) => <Sample rows={rowsAsObjects(data)} />}</Gate>
+      <Gate st={result} label="Searching the catalogue" onRetry={retry}>{(data) => <>
+        {data.sampleNote && <p>{data.sampleNote}</p>}<Sample rows={rowsAsObjects(data)} byMagnitude={imageSample} /></>}</Gate>
       <details><summary>Archive query (ADQL)</summary><pre style={{ overflowX: "auto" }}>{adql}</pre></details>
+      {imageSample && <p className="note">The sample is checked against all_source_flags.has_residual_image by source ID.</p>}
     </Card>}
   </>;
 }
 
-function Sample({ rows }: { rows: Row[] }) {
+function Sample({ rows, byMagnitude }: { rows: Row[]; byMagnitude:boolean }) {
   const [selected, select] = useState<string[]>([]);
   const displayed = rows.slice(0, SAMPLE_LIMIT);
   const plotted = displayed.filter(r => num(r.bp_rp) != null && num(r.phot_g_mean_mag) != null);
   const list = selected.length ? displayed.filter(r => selected.includes(String(r.source_id))) : displayed;
   return <>
-    <p>{rows.length > SAMPLE_LIMIT ? `More than ${SAMPLE_LIMIT} matches. Showing the first ${SAMPLE_LIMIT} by source ID.` : `${rows.length} matching sources.`}</p>
+    <p>{rows.length > SAMPLE_LIMIT ? `More than ${SAMPLE_LIMIT} matches. Showing the first ${SAMPLE_LIMIT} by ${byMagnitude ? "G magnitude" : "source ID"}.` : `${rows.length} matching sources.`}</p>
     {!!plotted.length && <><p className="note">Select a point or drag a box to see its sources below.</p>
       <Plot data={[{ type: "scatter", mode: "markers", x: plotted.map(r=>r.bp_rp), y: plotted.map(r=>r.phot_g_mean_mag), customdata: plotted.map(r=>String(r.source_id)), hovertemplate: "%{customdata}<br>BP−RP %{x:.2f} · G %{y:.2f}<extra></extra>" }]}
         layout={{ dragmode: "select", showlegend: false, xaxis: {title:{text:"BP−RP (mag)"}}, yaxis:{title:{text:"Apparent G (mag)"},autorange:"reversed"} }}

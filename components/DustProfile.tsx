@@ -22,7 +22,7 @@ export function DustProfile({query}:{query:string}) {
     if (!rows.length) return <p>No stars in this cone have both GSP-Phot estimates.</p>;
     return <><div className="controls"><label>Distance bin <select value={width} onChange={e=>setWidth(+e.target.value)}>{[50,100,250,500,1000].map(n=><option key={n} value={n}>{n} pc</option>)}</select></label>
       <label><input type="checkbox" checked={errors} onChange={e=>setErrors(e.target.checked)} /> Show 16th–84th percentile uncertainties</label></div>
-      <p>{t.rows.length>DUST_LIMIT ? "Random-index sample of 1,000 stars" : rows.length+" stars"} with published distance and extinction estimates.</p>
+      <p>{rows.length} stars with published distance and extinction estimates. {t.sampleNote}</p>
       <Plot data={[{type:"scatter",mode:"markers",name:"Stars",x:rows.map(r=>r.distance_gspphot),y:rows.map(r=>r.ag_gspphot),text:rows.map(r=>String(r.source_id)),
         marker:{size:4,opacity:0.45},error_x:errors?interval(rows,"distance_gspphot"):undefined,error_y:errors?interval(rows,"ag_gspphot"):undefined},
         {mode:"markers",name:"Bin median",x:bins.map(b=>b.center),y:bins.map(b=>b.median),customdata:bins.map(b=>b.count),marker:{symbol:"diamond",size:9},hovertemplate:"%{y:.3f} mag · %{customdata} stars<extra></extra>"}]}
