@@ -81,6 +81,13 @@ positions locally.
   neuron (`ap_class` → `*_neuron_xp_spectra`). Verified with live data. The OA branch is untested:
   none of the test sources had an OA neuron.
 
+The `/images` browser steps through Sky Mapper observations of the nine DR4 crowded
+fields by acquisition time. Field & neighbours can limit the list to footprints
+containing a source position. Preview pixels come from the primary FITS image and
+markers from its WCS reference-star table. A preview uses spatial binning and an asinh
+stretch. The original FITS download retains the detector pixels and background HDU.
+[Gaia image documentation](https://gea.esac.esa.int/archive/documentation/GDR4/Data_processing/chap_sifcf/sec_sifcf-val/ssec_sifcf-val-image.html)
+
 ## Run locally
 
 Requires Node.js ≥ 22.

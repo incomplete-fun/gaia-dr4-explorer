@@ -75,6 +75,7 @@ export default function Field({ d }: { d: SourceData }) {
       </Card>
 
       <Card title="Sky chart" hint="Survey image around the target with the Gaia DR4 neighbours from the cone search overlaid; the view is sized to the search radius. Hover a marker for its values, click it to select it and open it." className="span-6">
+        <p><Link href={`/images?ra=${ra}&dec=${dec}`}>Find Gaia images covering this position</Link></p>
         <Aladin ra={ra} dec={dec} label={String(gs?.designation ?? d.sourceId)} neighbours={stars} radiusArcmin={radius} fovArcmin={Math.max(1, 2.3 * radius)} />
         <p className="note">
           How to read: the teal ring (5″ radius) marks the target’s Gaia position; orange squares are Gaia DR4 neighbours within {radius}′ (dashed circle), the 12 brightest labelled with their G magnitude; pink circles, if any, share the target’s parallax and proper motion and are candidate companions. The background image was taken at a
