@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { DR4_TABLE_NAMES, DR4_TABLES, probeCounts } from "@/lib/tables";
 import { isValidJobId, submitJob, waitForJob, UpstreamError } from "@/lib/server/tap";
 import { CACHE_VERSION, cacheGet, cachePut, cacheRead, claimJob, keyForJob, noteLookup, releaseJob, releaseSubmission, setPendingJob } from "@/lib/server/cache";
+import { comparisonIds } from "@/lib/compare";
 import { CONE_RADII_ARCMIN } from "@/lib/search";
 import { isValidSourceId } from "@/lib/ids";
 import type { TableResult } from "@/lib/types";
@@ -29,6 +30,16 @@ function buildQuery(sp: URLSearchParams): { adql: string; key: string } {
     if (!DR4_TABLE_NAMES.has(table)) throw new UpstreamError(`Unknown table: ${table}`, 400);
     if (!isValidSourceId(id)) throw new UpstreamError("Invalid source_id", 400);
     return { adql: `SELECT * FROM gaiadr4.${table} WHERE source_id = ${id}`, key: `tap:${CACHE_VERSION}:table:${table}:${id}` };
+  }
+  if (preset === "compare") {
+    let ids: string[];
+    try { ids = comparisonIds(sp.get("ids") ?? "").sort(); }
+    catch (error) { throw new UpstreamError((error as Error).message, 400); }
+    const fields = "source_id, parallax, parallax_error, pmra, pmra_error, pmdec, pmdec_error, radial_velocity, radial_velocity_error, phot_g_mean_mag, phot_g_mean_flux, phot_g_mean_flux_error, bp_rp";
+    return {
+      adql: `SELECT ${fields} FROM gaiadr4.gaia_source WHERE source_id IN (${ids.join(",")})`,
+      key: `tap:${CACHE_VERSION}:compare:${ids.join(",")}`,
+    };
   }
   if (preset === "dr3") {
     const id = sp.get("id") ?? "";

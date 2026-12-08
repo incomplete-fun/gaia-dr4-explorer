@@ -626,3 +626,16 @@ details.raw summary .meta {
   border-radius: 2px;
   vertical-align: -1px;
 }
+
+.compare-form {
+  margin-bottom: 16px;
+}
+.compare-form textarea {
+  width: min(100%, 32em);
+  padding: 8px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font: 14px var(--mono);
+}

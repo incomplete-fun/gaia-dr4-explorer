@@ -65,3 +65,15 @@ test("Download all is available only when every matching catalogue table has loa
   assert.deepEqual(catalogueExport(d), { gaia_source: rows, spurious_signal: rows });
   assert.doesNotMatch(renderToStaticMarkup(createElement(Tables, { d })), /<button[^>]*disabled[^>]*>Download all/);
 });
+
+test("source comparison preserves selection order, distinguishes missing stars and prints uncertainties", async () => {
+  const { comparisonIds } = await import("../lib/compare");
+  const { ComparisonTable } = await import("../components/CompareSources");
+  const ids = comparisonIds(`42, ${id}\n0042`);
+  assert.deepEqual(ids, ["42", id]);
+  for (const raw of ["", "DR3 42", "123x", "1 2 3 4 5 6 7 8 9"]) assert.throws(() => comparisonIds(raw));
+  const html = renderToStaticMarkup(createElement(ComparisonTable, { ids, rows: [{ source_id: id, parallax: 1, parallax_error: 0.2 }] }));
+  assert.ok(html.indexOf("/source/42") < html.indexOf("/source/" + id));
+  assert.match(html, /No main catalogue row/);
+  assert.match(html, /1.00 ± 0.20/);
+});

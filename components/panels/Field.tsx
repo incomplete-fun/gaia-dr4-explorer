@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRetryFailed, type SourceData } from "@/lib/client/useSourceData";
+import { MAX_COMPARE } from "@/lib/compare";
 import { tapQuery } from "@/lib/client/api";
 import { fmt, num } from "@/lib/astro";
 import { rowsAsObjects, type Row, type TableResult } from "@/lib/types";
@@ -320,14 +321,21 @@ function FieldCMD({ rows, target }: { rows: Row[]; target: Row }) {
 }
 
 function NeighbourTable({ rows, target }: { rows: Row[]; target: Row }) {
+  const [pinned, setPinned] = useState<string[]>([]);
+  const sourceIds = [String(target.source_id), ...pinned];
+  function toggle(id: string) {
+    setPinned((ids) => ids.includes(id) ? ids.filter((v) => v !== id) : ids.length < MAX_COMPARE - 1 ? [...ids, id] : ids);
+  }
   const tp = num(target.parallax);
   const tpe = num(target.parallax_error);
   return (
-    <div className="table-wrap">
+    <div>
+      <p><Link href={`/compare?ids=${sourceIds.join(",")}`}>Compare target{pinned.length > 0 ? ` and ${pinned.length} pinned neighbour${pinned.length === 1 ? "" : "s"}` : " with other sources"}</Link></p>
+      <div className="table-wrap">
       <table className="data">
         <thead>
           <tr>
-            {["source_id", "sep [″]", "G", "BP−RP", "ϖ [mas]", "μα*", "μδ", "RV", "RUWE", "ϖ consistent?"].map((h) => (
+            {["Pin", "source_id", "sep [″]", "G", "BP−RP", "ϖ [mas]", "μα*", "μδ", "RV", "RUWE", "ϖ consistent?"].map((h) => (
               <th key={h}>{h}</th>
             ))}
           </tr>
@@ -339,6 +347,8 @@ function NeighbourTable({ rows, target }: { rows: Row[]; target: Row }) {
             const cons = p != null && pe != null && tp != null && tpe != null ? Math.abs(p - tp) / Math.hypot(pe, tpe) < 3 : null;
             return (
               <tr key={String(r.source_id)}>
+                <td><input type="checkbox" aria-label={`Pin ${r.source_id}`} checked={pinned.includes(String(r.source_id))}
+                  disabled={pinned.length >= MAX_COMPARE - 1 && !pinned.includes(String(r.source_id))} onChange={() => toggle(String(r.source_id))} /></td>
                 <td className="mono">
                   <Link href={`/source/${r.source_id}`}>{String(r.source_id)}</Link>
                 </td>
@@ -355,7 +365,7 @@ function NeighbourTable({ rows, target }: { rows: Row[]; target: Row }) {
             );
           })}
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 }

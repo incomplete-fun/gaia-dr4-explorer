@@ -23,6 +23,9 @@ degrees or sexagesimal (RA in hours), or an object name resolved by CDS Sesame, 
 For names with published proper motion, the cone is centred on the position propagated to J2017.5.
 Results list the nearest DR4 sources and their G magnitudes.
 
+Open **Compare DR4 sources** on the home page to paste up to eight IDs, or pin neighbours in the
+Field tab and compare them with the target. The comparison URL preserves the source order.
+
 Every plot is annotated to explain itself: reference lines and thresholds (e.g. RUWE 1.4, γ, ±RMS),
 labelled regions (main sequence, giants, white dwarfs; thin/thick disc/halo), direction hints
 ("↑ brighter", "← hotter"), the source's own values written on the plot, and a "How to read"

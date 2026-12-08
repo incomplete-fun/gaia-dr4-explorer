@@ -16,7 +16,8 @@ export default async function SourcePage({ params }: { params: Promise<{ id: str
         <Link href="/" className="brand">
           Gaia DR4 <span>Explorer</span>
         </Link>
-        <SearchBox initial={id} />
+        <SearchBox key={id} initial={id} />
+        {isValidSourceId(id) && <Link href={`/compare?ids=${id}`}>Compare source</Link>}
       </header>
       <main className="page">
         {isValidSourceId(id) ? (
