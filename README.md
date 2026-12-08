@@ -23,6 +23,8 @@ degrees or sexagesimal (RA in hours), or an object name resolved by CDS Sesame, 
 For names with published proper motion, the cone is centred on the position propagated to J2017.5.
 Results list the nearest DR4 sources and their G magnitudes.
 
+**Find stars by properties** searches a sky region with archive-side magnitude, parallax, variability and product filters. Choose an editable example, inspect its ADQL, and select points on the apparent colour–magnitude diagram to open the matching sources.
+
 Open **Compare DR4 sources** on the home page to paste up to eight IDs, or pin neighbours in the
 Field tab and compare them with the target. The comparison URL preserves the source order.
 

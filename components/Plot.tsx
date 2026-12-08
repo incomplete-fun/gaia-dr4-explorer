@@ -90,15 +90,18 @@ export default function Plot({
   layout = {},
   height = 340,
   config = {},
-  onClick,
+  onClick, onSelected,
 }: {
   data: AnyObj[];
   layout?: AnyObj;
   height?: number;
   config?: AnyObj;
   onClick?: (ev: any) => void;
+  onSelected?: (ev: any) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const callbacks = useRef({ onClick, onSelected });
+  callbacks.current = { onClick, onSelected };
   const [err, setErr] = useState<string | null>(null);
   const [theme, setTheme] = useState(0);
 
@@ -134,9 +137,10 @@ export default function Plot({
           toImageButtonOptions: { format: "png", scale: 2 },
           ...config,
         }).then(() => {
-          if (onClick && !(el as any).__clickBound) {
-            (el as any).on("plotly_click", onClick);
-            (el as any).__clickBound = true;
+          if (!cancelled && !(el as any).__eventsBound) {
+            (el as any).on("plotly_click", (ev: any) => callbacks.current.onClick?.(ev));
+            (el as any).on("plotly_selected", (ev: any) => callbacks.current.onSelected?.(ev));
+            (el as any).__eventsBound = true;
           }
         });
       })
@@ -149,7 +153,7 @@ export default function Plot({
   useEffect(() => {
     const el = ref.current;
     return () => {
-      if (el) loadPlotly().then((P) => P.purge(el));
+      if (el) loadPlotly().then((P) => { P.purge(el); delete (el as any).__eventsBound; });
     };
   }, []);
 

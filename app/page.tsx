@@ -26,7 +26,7 @@ export default function Home() {
       </p>
       <SearchBox autoFocus />
       <p className="note">Coordinates can be decimal degrees or sexagesimal, e.g. 14:29:43 −62:40:46.</p>
-      <Link href="/compare">Compare DR4 sources</Link>
+      <div className="controls"><Link href="/discover">Find stars by properties</Link><Link href="/compare">Compare DR4 sources</Link></div>
       <div className="examples">
         {EXAMPLES.map((e) => (
           <Link key={e.id} className="example" href={`/source/${e.id}${e.tab ? "#" + e.tab : ""}`}>
