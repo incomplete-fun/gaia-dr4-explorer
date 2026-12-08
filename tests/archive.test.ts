@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
+import { EventEmitter, once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { gzipSync } from "node:zlib";
+import { createClient } from "@libsql/client";
 import { NextRequest } from "next/server";
 import { GET as dataLink } from "../app/api/datalink/route";
-import { cacheGet, cachePut } from "../lib/server/cache";
+import { GET as tap } from "../app/api/tap/route";
+import { tapQuery } from "../lib/client/api";
+import { cacheGet, cachePut, claimJob, releaseJob, releaseSubmission, setPendingJob } from "../lib/server/cache";
 import { parseAny, parseVOTable } from "../lib/server/datalink";
 
 const dir = mkdtempSync(join(tmpdir(), "gaia-archive-test-"));
@@ -23,6 +27,7 @@ after(() => rmSync(dir, { recursive: true, force: true }));
 
 const request = (path: string) => new NextRequest(`http://localhost/api/${path}`);
 const product = (id: string, type = "EPOCH_FLAGS_VARI") => dataLink(request(`datalink?id=${id}&type=${type}`));
+const lookup = (id: string) => tap(request(`tap?preset=table&table=gaia_source&id=${id}`));
 const info = (status: string, detail = "") => `<INFO name="QUERY_STATUS" value="${status}">${detail}</INFO>`;
 const votable = (content: string) => `<VOTABLE><RESOURCE type="results">${content}</RESOURCE></VOTABLE>`;
 const table = (cells = "") => `<TABLE><FIELD datatype="long" name="source_id"/><DATA><TABLEDATA>${cells}</TABLEDATA></DATA></TABLE>`;
@@ -98,4 +103,76 @@ test("legacy error and overflow entries are evicted on read while valid entries 
   await cachePut("dl:v1:EPOCH_FLAGS_VARI:105", Buffer.from(valid));
   assert.equal((await product("105")).headers.get("x-cache"), "HIT");
   assert.equal(fetch.mock.callCount(), 2);
+});
+
+test("concurrent cold lookups wait for the submission owner and share the completed result", async (t) => {
+  const events = new EventEmitter();
+  const started = once(events, "submitted");
+  let submissions = 0;
+  t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === "POST") {
+      if (++submissions === 1) {
+        const release = once(events, "release");
+        events.emit("submitted");
+        await release;
+      }
+      return new Response(null, { status: 303, headers: { location: "/async/test-job-1" } });
+    }
+    if (String(url).endsWith("/phase")) return new Response("COMPLETED");
+    assert.ok(String(url).endsWith("/results/result"));
+    return Response.json({ metadata: [{ name: "source_id", datatype: "long" }], data: [[id]] });
+  });
+  const owner = lookup("201");
+  await started;
+  try {
+    const waiters = await Promise.all([lookup("201"), lookup("201")]);
+    for (const res of waiters) {
+      assert.equal(res.status, 202);
+      assert.equal(res.headers.get("cache-control"), "no-store");
+      assert.deepEqual(await res.json(), { status: "pending", job: null });
+    }
+  } finally {
+    events.emit("release");
+  }
+  const result = await owner;
+  assert.equal(result.status, 200);
+  const hit = await lookup("201");
+  assert.equal(hit.headers.get("x-cache"), "HIT");
+  assert.deepEqual(await result.json(), await hit.json());
+  assert.equal(submissions, 1);
+});
+
+test("a stale submitter or poller cannot replace a newer claim or publish over its result", async () => {
+  const key = "tap:v1:table:gaia_source:202";
+  const old = await claimJob(key);
+  assert.ok(old.owner && old.claimedAt !== null);
+  const db = createClient({ url: dbUrl });
+  try {
+    await db.execute({ sql: "UPDATE jobs SET claimed_at = 0 WHERE key = ?", args: [key] });
+    const fresh = await claimJob(key);
+    assert.ok(fresh.owner && fresh.claimedAt !== null);
+    await setPendingJob(key, 0, "stale-job");
+    await releaseSubmission(key, 0);
+    await setPendingJob(key, fresh.claimedAt, "fresh-job");
+    await cachePut(key, "stale", { job: "stale-job" });
+    await releaseJob(key, "stale-job");
+    assert.equal(await cacheGet(key), null);
+    assert.deepEqual(await claimJob(key), { owner: false, job: "fresh-job" });
+  } finally {
+    db.close();
+  }
+});
+
+test("the client polls the original preset until it receives an archive job ID", async (t) => {
+  const calls: string[] = [];
+  const result = { columns: [], rows: [] };
+  const responses = [{ status: "pending", job: null }, { status: "pending", job: "ready-job" }, { status: "done", result }];
+  t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL) => {
+    calls.push(String(url));
+    return Response.json(responses.shift());
+  });
+  assert.deepEqual(await tapQuery({ preset: "probe", id, refresh: "1" }), result);
+  assert.deepEqual(calls, [
+    `/api/tap?preset=probe&id=${id}&refresh=1`, `/api/tap?preset=probe&id=${id}&refresh=1&poll=1`, "/api/tap?job=ready-job",
+  ]);
 });

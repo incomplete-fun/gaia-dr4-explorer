@@ -325,6 +325,8 @@ export interface PutInfo {
   nRows?: number | null;
   /** How long the upstream took. */
   fetchMs?: number | null;
+  /** Only this active TAP job may publish its result. */
+  job?: string;
 }
 
 export async function cachePut(key: string, data: Buffer | string, info: PutInfo = {}): Promise<void> {
@@ -339,7 +341,8 @@ export async function cachePut(key: string, data: Buffer | string, info: PutInfo
   if (d.sourceId) await touchSource(d.sourceId, 0);
   await run(
     `INSERT INTO results (key, kind, product, source_id, upstream, format, n_rows, raw_bytes, stored_bytes, fetch_ms, created_at, body)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+     WHERE ? IS NULL OR EXISTS (SELECT 1 FROM jobs WHERE key = ? AND job_id = ?)
      ON CONFLICT (key) DO UPDATE SET n_rows = excluded.n_rows, raw_bytes = excluded.raw_bytes, stored_bytes = excluded.stored_bytes,
        fetch_ms = excluded.fetch_ms, created_at = excluded.created_at, body = excluded.body`,
     [
@@ -355,6 +358,9 @@ export async function cachePut(key: string, data: Buffer | string, info: PutInfo
       info.fetchMs == null ? null : Math.round(info.fetchMs),
       now,
       new Uint8Array(gz.buffer, gz.byteOffset, gz.byteLength),
+      info.job ?? null,
+      key,
+      info.job ?? null,
     ],
   );
 }
@@ -377,7 +383,7 @@ export function noteLookup(sourceId: string) {
 
 // ---- pending archive jobs: one ESA job per key, shared by concurrent visitors -------------------
 
-export type Claim = { owner: true } | { owner: false; job: string | null };
+type Claim = { owner: true; claimedAt: number | null } | { owner: false; job: string | null };
 
 /**
  * Try to become the request that submits the archive job for `key`. If another request already
@@ -386,27 +392,22 @@ export type Claim = { owner: true } | { owner: false; job: string | null };
  */
 export async function claimJob(key: string): Promise<Claim> {
   const now = Date.now();
-  const ins = await run(`INSERT INTO jobs (key, job_id, claimed_at) VALUES (?, '', ?) ON CONFLICT (key) DO NOTHING`, [key, now]);
-  if (!ins) return { owner: true };
-  if (ins.rowsAffected === 1) return { owner: true };
-  const cur = await run(`SELECT job_id, claimed_at FROM jobs WHERE key = ?`, [key]);
-  const row = cur?.rows[0];
-  if (!row) return { owner: true };
-  const age = now - Number(row.claimed_at);
-  const job = String(row.job_id ?? "");
-  // An unfilled claim older than 30 s, or any claim past the TTL, belongs to a request that died.
-  if ((job === "" && age > 30_000) || age > PENDING_TTL_MS) {
-    const upd = await run(`UPDATE jobs SET job_id = '', claimed_at = ? WHERE key = ? AND claimed_at = ?`, [now, key, Number(row.claimed_at)]);
-    if (upd && upd.rowsAffected === 1) return { owner: true };
-  }
-  return { owner: false, job: job || null };
+  const claim = await run(
+    `INSERT INTO jobs (key, job_id, claimed_at) VALUES (?, '', ?)
+     ON CONFLICT (key) DO UPDATE SET job_id = '', claimed_at = excluded.claimed_at
+     WHERE (jobs.job_id = '' AND jobs.claimed_at < ?) OR jobs.claimed_at < ?`,
+    [key, now, now - 60_000, now - PENDING_TTL_MS],
+  );
+  if (!claim) return { owner: true, claimedAt: null }; // cache unavailable: keep the archive usable
+  if (claim.rowsAffected === 1) return { owner: true, claimedAt: now };
+  return { owner: false, job: await pendingJob(key) };
 }
 
-export async function setPendingJob(key: string, job: string): Promise<void> {
-  await run(`UPDATE jobs SET job_id = ?, claimed_at = ? WHERE key = ?`, [job, Date.now(), key]);
+export async function setPendingJob(key: string, claimedAt: number, job: string): Promise<void> {
+  await run(`UPDATE jobs SET job_id = ? WHERE key = ? AND job_id = '' AND claimed_at = ?`, [job, key, claimedAt]);
 }
 
-export async function pendingJob(key: string): Promise<string | null> {
+async function pendingJob(key: string): Promise<string | null> {
   const r = await run(`SELECT job_id FROM jobs WHERE key = ?`, [key]);
   const job = r?.rows[0]?.job_id;
   return job ? String(job) : null;
@@ -419,8 +420,12 @@ export async function keyForJob(job: string): Promise<{ key: string; submittedAt
   return row?.key ? { key: String(row.key), submittedAt: Number(row.claimed_at) } : null;
 }
 
-export async function releaseJob(key: string): Promise<void> {
-  await run(`DELETE FROM jobs WHERE key = ?`, [key]);
+export async function releaseSubmission(key: string, claimedAt: number): Promise<void> {
+  await run(`DELETE FROM jobs WHERE key = ? AND job_id = '' AND claimed_at = ?`, [key, claimedAt]);
+}
+
+export async function releaseJob(key: string, job: string): Promise<void> {
+  await run(`DELETE FROM jobs WHERE key = ? AND job_id = ?`, [key, job]);
 }
 
 // ---- statistics -----------------------------------------------------------------------------------

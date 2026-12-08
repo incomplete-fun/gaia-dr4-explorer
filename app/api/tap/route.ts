@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { DR4_TABLE_NAMES, DR4_TABLES } from "@/lib/tables";
 import { isValidJobId, submitJob, waitForJob, UpstreamError } from "@/lib/server/tap";
-import { CACHE_VERSION, cacheGet, cachePut, claimJob, keyForJob, noteLookup, releaseJob, setPendingJob, type Claim } from "@/lib/server/cache";
+import { CACHE_VERSION, cacheGet, cachePut, claimJob, keyForJob, noteLookup, releaseJob, releaseSubmission, setPendingJob } from "@/lib/server/cache";
 import { isValidSourceId } from "@/lib/ids";
 import type { TableResult } from "@/lib/types";
 
@@ -70,22 +70,20 @@ function buildQuery(sp: URLSearchParams): { adql: string; key: string } {
   throw new UpstreamError("Unknown preset", 400);
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
 function json(body: string, status: number, cacheControl: string, xCache?: string) {
   const headers: Record<string, string> = { "Content-Type": "application/json", "Cache-Control": cacheControl };
   if (xCache) headers["X-Cache"] = xCache;
   return new NextResponse(body, { status, headers });
 }
 const done = (resultJson: string, cc: string, xCache: string) => json(`{"status":"done","result":${resultJson}}`, 200, cc, xCache);
-const pending = (job: string) => json(JSON.stringify({ status: "pending", job }), 202, "no-store");
+const pending = (job: string | null) => json(JSON.stringify({ status: "pending", job }), 202, "no-store");
 
 /** Serialise once, store under `key` (if known) and release the pending claim. */
-async function store(key: string | null, result: TableResult, startedAt: number | null): Promise<string> {
+async function store(key: string | null, job: string, result: TableResult, startedAt: number | null): Promise<string> {
   const text = JSON.stringify(result);
   if (key) {
-    await cachePut(key, text, { nRows: result.rows.length, fetchMs: startedAt == null ? null : Date.now() - startedAt });
-    await releaseJob(key);
+    await cachePut(key, text, { job, nRows: result.rows.length, fetchMs: startedAt == null ? null : Date.now() - startedAt });
+    await releaseJob(key, job);
   }
   return text;
 }
@@ -95,7 +93,7 @@ async function wait(job: string, key: string | null) {
   try {
     return (await waitForJob(job, SERVER_WAIT_MS)).result;
   } catch (e) {
-    if (key) await releaseJob(key);
+    if (key && e instanceof UpstreamError && [404, 410, 422].includes(e.status)) await releaseJob(key, job);
     throw e;
   }
 }
@@ -111,7 +109,7 @@ export async function GET(req: NextRequest) {
       const key = info?.key ?? null;
       const result = await wait(jobParam, key);
       if (!result) return pending(jobParam);
-      return done(await store(key, result, info?.submittedAt ?? null), "private, max-age=86400", "MISS");
+      return done(await store(key, jobParam, result, info?.submittedAt ?? null), "private, max-age=86400", "MISS");
     }
 
     const { adql, key } = buildQuery(sp);
@@ -119,22 +117,20 @@ export async function GET(req: NextRequest) {
     const refresh = sp.get("refresh") === "1";
     const cc = refresh ? "no-store" : CACHE_DONE;
     // Every page load starts with the catalogue probe: count it as a lookup of that source.
-    if (sp.get("preset") === "probe") noteLookup(sp.get("id")!);
+    if (sp.get("preset") === "probe" && sp.get("poll") !== "1") noteLookup(sp.get("id")!);
     const hit = await cacheGet(key, { refresh });
     if (hit) return done(hit.toString("utf8"), cc, "HIT");
 
     // One archive job per query: if another visitor is already running it, share that job.
-    let claim: Claim = await claimJob(key);
-    for (let i = 0; !claim.owner && !claim.job && i < 10; i++) {
-      await sleep(400);
+    const claim = await claimJob(key);
+    if (!claim.owner) return pending(claim.job);
+    if (claim.claimedAt !== null) {
+      // Another job may have finished between our initial miss and this successful claim.
       const again = await cacheGet(key, { refresh });
-      if (again) return done(again.toString("utf8"), cc, "HIT");
-      claim = await claimJob(key);
-    }
-    if (!claim.owner && claim.job) {
-      const result = await wait(claim.job, key);
-      if (!result) return pending(claim.job);
-      return done(await store(key, result, null), cc, "MISS");
+      if (again) {
+        await releaseSubmission(key, claim.claimedAt);
+        return done(again.toString("utf8"), cc, "HIT");
+      }
     }
 
     let job: string;
@@ -142,13 +138,14 @@ export async function GET(req: NextRequest) {
     try {
       job = await submitJob(adql);
     } catch (e) {
-      await releaseJob(key);
+      if (claim.claimedAt !== null) await releaseSubmission(key, claim.claimedAt);
       throw e;
     }
-    await setPendingJob(key, job);
-    const result = await wait(job, key);
+    if (claim.claimedAt !== null) await setPendingJob(key, claim.claimedAt, job);
+    const ownedKey = claim.claimedAt === null ? null : key;
+    const result = await wait(job, ownedKey);
     if (!result) return pending(job);
-    return done(await store(key, result, startedAt), cc, "MISS");
+    return done(await store(ownedKey, job, result, startedAt), cc, "MISS");
   } catch (e) {
     const err = e as UpstreamError;
     const status = err.status && err.status >= 400 && err.status < 600 ? err.status : 502;

@@ -2,7 +2,7 @@
 
 import type { DatalinkResult, TableResult } from "../types";
 
-type Envelope<T> = { status: "done"; result: T } | { status: "pending"; job: string } | { status: "error"; error: string };
+type Envelope<T> = { status: "done"; result: T } | { status: "pending"; job: string | null } | { status: "error"; error: string };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -37,14 +37,19 @@ export async function tapQuery(params: Record<string, string>, signal?: AbortSig
 }
 
 async function tapQueryOnce(params: Record<string, string>, signal?: AbortSignal, onPending?: () => void): Promise<TableResult> {
-  const qs = new URLSearchParams(params).toString();
+  const qs = new URLSearchParams(params);
+  const deadline = Date.now() + 8 * 60_000;
   let attempt = 0;
-  for (;;) {
+  while (Date.now() < deadline) {
     const { http, body } = await getJson<TableResult>(`/api/tap?${qs}`, signal);
     if (body.status === "done") return body.result;
     if (body.status === "pending") {
       onPending?.();
-      return pollJob(body.job, signal);
+      if (body.job) return pollJob(body.job, deadline, signal);
+      // A request owns the submission. Poll the same preset until ESA assigns a job ID.
+      qs.set("poll", "1");
+      await sleep(1000);
+      continue;
     }
     if ((http === 503 || http === 502 || http === 504) && attempt < 4) {
       attempt++;
@@ -53,12 +58,12 @@ async function tapQueryOnce(params: Record<string, string>, signal?: AbortSignal
     }
     throw new Error(body.error);
   }
+  throw new Error("The archive did not finish the query within 8 minutes.");
 }
 
-async function pollJob(job: string, signal?: AbortSignal): Promise<TableResult> {
-  const t0 = Date.now();
+async function pollJob(job: string, deadline: number, signal?: AbortSignal): Promise<TableResult> {
   let failures = 0;
-  while (Date.now() - t0 < 8 * 60_000) {
+  while (Date.now() < deadline) {
     const { http, body } = await getJson<TableResult>(`/api/tap?job=${encodeURIComponent(job)}`, signal);
     if (body.status === "done") return body.result;
     if (body.status === "error") {

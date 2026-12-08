@@ -135,9 +135,9 @@ DR4 is a frozen release, so a finished result never changes. Three layers keep l
      `tap:v1:neuron:<som>:<neuron_id>`, `dl:v1:<TYPE>:<id>`, `cdn:v1:<TYPE>:<id>` (bulk-download
      fallback), `gavo:v1:dr3xp:<dr3_id>`. TAP results are stored as the JSON the API returns;
      DataLink products as the raw upstream bytes, so parser fixes apply without refetching.
-   - *One job per query:* concurrent visitors share a single archive job via `jobs`, and the result
-     is stored by whichever request sees it finish. Failed or aborted jobs release their claim, so a
-     retry starts a fresh job.
+   - While a TAP submission is in progress, concurrent requests receive HTTP 202 with
+     `{"status":"pending","job":null}`. The client repeats the original preset with `poll=1`
+     until a job ID or result is available. A terminal job failure releases the claim for retry.
    - Completed empty tables are cacheable. A DataLink VOTable with `QUERY_STATUS=ERROR` uses
      the bulk fallback where available. An `OVERFLOW` response displays the available rows with
      a partial-result warning and bypasses both database and HTTP caching. Existing raw cache

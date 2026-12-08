@@ -37,6 +37,7 @@ export async function submitJob(adql: string): Promise<string> {
     method: "POST",
     body,
     redirect: "manual",
+    signal: AbortSignal.timeout(30_000),
     headers: { "User-Agent": UA },
     cache: "no-store",
   });
@@ -55,6 +56,7 @@ export type Phase = "PENDING" | "QUEUED" | "EXECUTING" | "COMPLETED" | "ERROR" |
 export async function jobPhase(id: string): Promise<Phase> {
   logUpstream(`tap phase ${id}`);
   const res = await fetch(`${TAP_BASE}/async/${id}/phase`, { headers: { "User-Agent": UA }, cache: "no-store" });
+  if (res.status === 404 || res.status === 410) throw new UpstreamError("The archive job expired", res.status);
   if (!res.ok) throw new UpstreamError(`TAP phase failed (HTTP ${res.status})`, res.status === 503 ? 503 : 502);
   return ((await res.text()).trim() as Phase) || "UNKNOWN";
 }
