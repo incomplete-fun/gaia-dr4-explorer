@@ -108,8 +108,8 @@ export default function Overview({ d, go }: { d: SourceData; go: (tab: string) =
             if (st?.state === "loading") status = "loading…";
             if (st?.state === "done") {
               const n = st.data.tables.reduce((s, t) => s + t.rows.length, 0);
-              status = `${n} row${n === 1 ? "" : "s"}`;
-              cls = "ok";
+              status = `${n} row${n === 1 ? "" : "s"}${st.data.truncated ? " (partial)" : ""}`;
+              cls = st.data.truncated ? "err" : "ok";
             }
             if (st?.state === "error") {
               status = "archive unavailable";

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { SourceData } from "@/lib/client/useSourceData";
 import { DR4_TABLES } from "@/lib/tables";
-import { Card, DownloadButtons, ErrorLine, Loading, RecordTable, RowsTable, download } from "../ui";
+import { Card, DownloadButtons, ErrorLine, Loading, ProductNotice, RecordTable, RowsTable, download } from "../ui";
 
 export default function Tables({ d }: { d: SourceData }) {
   const [q, setQ] = useState("");
@@ -79,11 +79,12 @@ export default function Tables({ d }: { d: SourceData }) {
               <summary>
                 <span className="mono">{type}</span>
                 <span className="meta">
-                  {st.state === "done" ? `${st.data.tables.length} file(s), ${st.data.tables.reduce((s, t) => s + t.rows.length, 0)} rows` : st.state}
+                  {st.state === "done" ? `${st.data.tables.length} file(s), ${st.data.tables.reduce((s, t) => s + t.rows.length, 0)} rows${st.data.truncated ? " (partial)" : ""}` : st.state}
                 </span>
               </summary>
               {st.state === "loading" && <Loading label={`Loading ${type}`} />}
               {st.state === "error" && <ErrorLine error={st.error} onRetry={() => d.loadDatalink(type)} />}
+              {st.state === "done" && st.data.truncated && <ProductNotice data={st.data} onRetry={() => d.loadDatalink(type)} />}
               {st.state === "done" &&
                 st.data.tables.map((t, i) => (
                   <div key={i} style={{ marginBottom: 12 }}>

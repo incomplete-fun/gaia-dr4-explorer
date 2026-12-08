@@ -80,6 +80,7 @@ function Progress({ d }: { d: SourceData }) {
   const loading = all.filter((s) => s.state === "loading").length + (d.probe.state === "loading" ? 1 : 0);
   const done = all.filter((s) => s.state === "done").length;
   const errs = all.filter((s) => s.state === "error").length;
+  const partial = l.filter((s) => s.state === "done" && s.data.truncated).length;
   return (
     <div className="note progress">
       {loading > 0 ? (
@@ -88,16 +89,16 @@ function Progress({ d }: { d: SourceData }) {
         </span>
       ) : (
         <span>
-          {done} products loaded{errs ? ` · ${errs} unavailable` : ""}
+          {done} products loaded{partial ? ` · ${partial} partial` : ""}{errs ? ` · ${errs} unavailable` : ""}
         </span>
       )}
       <div className="reload-buttons">
         <button
           className="small"
           onClick={d.loadMissing}
-          title="Retry only what failed to load (for example while the archive was busy or ESA's DataLink server was down). Everything already shown is kept."
+          title="Retry failed requests and partial DataLink products."
         >
-          Load missing{errs ? ` (${errs})` : ""}
+          Load missing{errs + partial > 0 ? ` (${errs + partial})` : ""}
         </button>
         <button
           className="small"

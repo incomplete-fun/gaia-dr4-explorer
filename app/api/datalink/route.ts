@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { DATALINK_TYPES, datalinkMockDir, fetchDatalinkRaw, looksLikeProduct, parseAny } from "@/lib/server/datalink";
-import { CACHE_VERSION, cacheGet, cachePut } from "@/lib/server/cache";
+import { DATALINK_TYPES, datalinkMockDir, fetchDatalinkRaw, parseAny } from "@/lib/server/datalink";
+import { CACHE_VERSION, cacheGet, cachePut, cacheRead } from "@/lib/server/cache";
 import { UpstreamError } from "@/lib/server/tap";
 import { CDN_PRODUCTS, fetchFromCdn } from "@/lib/server/cdn";
 import type { TableResult } from "@/lib/types";
@@ -32,13 +32,14 @@ export async function GET(req: NextRequest) {
     const hasCdn = type in CDN_PRODUCTS;
     let tables: Array<TableResult & { file: string }>;
     let source: "datalink" | "cdn" = "datalink";
+    let truncated = false;
     let xCache = "HIT";
     // refresh=1 ("Reload all"): cached copies older than a few minutes are fetched again and overwritten.
     const refresh = sp.get("refresh") === "1";
-    const raw = useCache ? await cacheGet(key, { refresh }) : null;
-    const cdnHit = !raw && useCache && hasCdn ? await cacheGet(cdnKey, { refresh }) : null;
-    if (raw) {
-      tables = parseAny(raw, type);
+    const directHit = useCache ? await cacheRead(key, (raw) => parseAny(raw, type), { refresh }) : null;
+    const cdnHit = !directHit && useCache && hasCdn ? await cacheGet(cdnKey, { refresh }) : null;
+    if (directHit) {
+      tables = directHit;
     } else if (cdnHit) {
       tables = JSON.parse(cdnHit.toString("utf8"));
       source = "cdn";
@@ -48,8 +49,8 @@ export async function GET(req: NextRequest) {
       try {
         const fresh = await fetchDatalinkRaw(type, id);
         const ms = Date.now() - t0;
-        tables = parseAny(fresh, type);
-        if (useCache && looksLikeProduct(fresh)) await cachePut(key, fresh, { nRows: tables.reduce((n, t) => n + t.rows.length, 0), fetchMs: ms });
+        tables = parseAny(fresh, type, () => { truncated = true; });
+        if (useCache && !truncated) await cachePut(key, fresh, { nRows: tables.reduce((n, t) => n + t.rows.length, 0), fetchMs: ms });
       } catch (e) {
         // The DataLink server is down or failing: read the same DR4 product from the bulk-download
         // Parquet files instead (mean RVS spectrum, mean XP coefficients, epoch radial velocities).
@@ -58,6 +59,7 @@ export async function GET(req: NextRequest) {
         const t = await fetchFromCdn(type, id);
         tables = t.rows.length ? [t] : [];
         source = "cdn";
+        truncated = false;
         await cachePut(cdnKey, JSON.stringify(tables), { nRows: t.rows.length, fetchMs: Date.now() - t1 });
       }
     }
@@ -66,12 +68,13 @@ export async function GET(req: NextRequest) {
       result: {
         type,
         source,
+        ...(truncated ? { truncated: true } : {}),
         ...(source === "cdn" && CDN_PRODUCTS[type]?.limit ? { coverage: `golden sample, nominally ${CDN_PRODUCTS[type].limit}` } : {}),
         tables: tables.map((t) => ({ ...t, rows: t.rows.map((r) => r.map((c) => compact(c))) })),
       },
     };
     const body = JSON.stringify(payload);
-    const headers = { "Content-Type": "application/json", "Cache-Control": refresh ? "no-store" : "public, max-age=3600, s-maxage=86400", "X-Cache": xCache };
+    const headers = { "Content-Type": "application/json", "Cache-Control": refresh || truncated || !useCache ? "no-store" : "public, max-age=3600, s-maxage=86400", "X-Cache": xCache };
     // Vercel limits buffered function responses to 4.5 MB; streamed responses are exempt.
     if (body.length > 4_000_000) {
       const bytes = new TextEncoder().encode(body);

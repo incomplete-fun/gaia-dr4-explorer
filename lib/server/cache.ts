@@ -299,16 +299,23 @@ function toBuffer(v: unknown): Buffer | null {
  * Cached body for `key`, or null. With `refresh`, entries older than REFRESH_MIN_AGE_MS count as missing,
  * so the caller fetches the upstream again and overwrites them; younger ones are still served.
  */
-export async function cacheGet(key: string, opts: { refresh?: boolean } = {}): Promise<Buffer | null> {
+export function cacheGet(key: string, opts: { refresh?: boolean } = {}): Promise<Buffer | null> {
+  return cacheRead(key, (raw) => raw, opts);
+}
+
+/** Decode before counting a hit. Evict only the rejected bytes, even if another request refreshed this key. */
+export async function cacheRead<T>(key: string, decode: (raw: Buffer) => T, opts: { refresh?: boolean } = {}): Promise<T | null> {
   const r = await run(`SELECT body, created_at FROM results WHERE key = ?`, [key]);
   const buf = toBuffer(r?.rows[0]?.body);
   if (!buf) return null;
   if (opts.refresh && Date.now() - Number(r!.rows[0].created_at) > REFRESH_MIN_AGE_MS) return null;
-  later(() => run(`UPDATE results SET hits = hits + 1, last_hit_at = ? WHERE key = ?`, [Date.now(), key]));
   try {
-    return gunzipSync(buf);
+    const value = decode(gunzipSync(buf));
+    later(() => run(`UPDATE results SET hits = hits + 1, last_hit_at = ? WHERE key = ?`, [Date.now(), key]));
+    return value;
   } catch (e) {
-    warn(`corrupt entry ${key}`, e);
+    warn(`invalid entry ${key}`, e);
+    await run(`DELETE FROM results WHERE key = ? AND body = ?`, [key, buf]);
     return null;
   }
 }

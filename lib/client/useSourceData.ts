@@ -245,7 +245,9 @@ export function useSourceData(sourceId: string): SourceData {
     loadMissing: () => {
       if (probe.state === "error") runProbe();
       for (const [n, st] of Object.entries(tables)) if (st.state === "error") loadTable(n, true);
-      for (const [t, st] of Object.entries(dls)) if (st.state === "error") loadDatalink(t, true);
+      for (const [t, st] of Object.entries(dls)) {
+        if (st.state === "error" || (st.state === "done" && st.data.truncated)) loadDatalink(t, true);
+      }
       setRetry((r) => r + 1);
     },
     gen,

@@ -63,6 +63,7 @@ Requires Node.js ≥ 22.
 ```bash
 npm install
 npm run dev        # http://localhost:3000
+npm test           # offline regression tests on Node 24, with a temporary SQLite cache
 npm run build && npm start   # production check
 ```
 
@@ -137,8 +138,10 @@ DR4 is a frozen release, so a finished result never changes. Three layers keep l
    - *One job per query:* concurrent visitors share a single archive job via `jobs`, and the result
      is stored by whichever request sees it finish. Failed or aborted jobs release their claim, so a
      retry starts a fresh job.
-   - *Successes only:* errors, 503s and aborted jobs are never cached; empty results (source not in
-     a table) are.
+   - Completed empty tables are cacheable. A DataLink VOTable with `QUERY_STATUS=ERROR` uses
+     the bulk fallback where available. An `OVERFLOW` response displays the available rows with
+     a partial-result warning and bypasses both database and HTTP caching. Existing raw cache
+     entries are validated on read. The reader removes an invalid entry and retries that request.
    - *Best-effort:* any database problem (missing credentials, timeout, quota) is logged once and the
      request falls through to the upstream. Bump `CACHE_VERSION` to invalidate everything.
 2. **Vercel CDN**: successful responses carry `s-maxage=86400` (one day). This cache is per
@@ -148,9 +151,8 @@ DR4 is a frozen release, so a finished result never changes. Three layers keep l
 
 The page header has two buttons:
 
-- **Load missing** retries only what failed: the probe, catalogue tables, DataLink products and the
-  panels' own queries (neighbour cone, DR3 spectrum, SOM prototype). Errors are never cached, so
-  this goes to the upstream for exactly those items.
+- **Load missing** retries failed requests and partial DataLink products, including the catalogue
+  probe and panel queries for the neighbour cone, DR3 spectrum and SOM prototype.
 - **Reload all** fetches everything for the source again with `refresh=1`. The server then ignores
   cached copies older than 10 minutes (`REFRESH_MIN_AGE_MS` in `lib/server/cache.ts`), fetches them
   from the upstream and overwrites them; newer copies are still served, so repeated clicks cannot

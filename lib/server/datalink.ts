@@ -3,6 +3,7 @@
 // CSV, ECSV or JSON. All of these are normalised into TableResult.
 
 import { inflateRawSync, gunzipSync } from "node:zlib";
+import { DOMParser, onErrorStopParsing } from "@xmldom/xmldom";
 import type { Column, TableResult } from "../types";
 import { logUpstream, parseTapJson, UpstreamError, summariseHtml } from "./tap";
 
@@ -75,31 +76,22 @@ export function datalinkMockDir(): string | undefined {
   return process.env.NODE_ENV !== "production" ? process.env.DATALINK_MOCK_DIR || undefined : undefined;
 }
 
-/** True when the bytes are a data product (archive, VOTable, JSON, CSV) rather than an HTML error page. */
-export function looksLikeProduct(buf: Buffer): boolean {
-  if (buf.length === 0) return true;
-  if ((buf[0] === 0x50 && buf[1] === 0x4b) || (buf[0] === 0x1f && buf[1] === 0x8b)) return true;
-  const head = buf.subarray(0, 512).toString("utf8").trimStart();
-  if (/<VOTABLE/i.test(head) || head.startsWith("<?xml")) return !/<html/i.test(head);
-  return !head.startsWith("<");
-}
-
 export async function fetchDatalink(type: string, sourceId: string): Promise<Array<TableResult & { file: string }>> {
   return parseAny(await fetchDatalinkRaw(type, sourceId), type);
 }
 
-export function parseAny(buf: Buffer, name: string): Array<TableResult & { file: string }> {
+export function parseAny(buf: Buffer, name: string, onOverflow?: () => void): Array<TableResult & { file: string }> {
   if (buf.length === 0) return [];
   if (buf[0] === 0x50 && buf[1] === 0x4b) {
-    return unzip(buf).flatMap((f) => parseAny(f.data, f.name));
+    return unzip(buf).flatMap((f) => parseAny(f.data, f.name, onOverflow));
   }
   if (buf[0] === 0x1f && buf[1] === 0x8b) {
     // gzip
-    return parseAny(gunzipSync(buf), name.replace(/\.gz$/, ""));
+    return parseAny(gunzipSync(buf), name.replace(/\.gz$/, ""), onOverflow);
   }
   const head = buf.subarray(0, 512).toString("utf8").trimStart();
-  if (head.startsWith("<?xml") || head.startsWith("<VOTABLE") || /<VOTABLE/i.test(head)) {
-    return parseVOTable(buf.toString("utf8")).map((t) => ({ ...t, file: name }));
+  if (head.startsWith("<?xml") || head.startsWith("<!--") || /<(?:[\w.-]+:)?VOTABLE\b/i.test(head)) {
+    return parseVOTable(buf.toString("utf8"), onOverflow).map((t) => ({ ...t, file: name }));
   }
   if (head.startsWith("{")) return [{ ...parseTapJson(buf.toString("utf8")), file: name }];
   if (head.startsWith("<")) throw new UpstreamError(`Unexpected HTML from data server: ${summariseHtml(buf.toString("utf8"))}`);
@@ -143,22 +135,6 @@ function unzip(buf: Buffer): Array<{ name: string; data: Buffer }> {
 }
 
 // ---------------------------------------------------------------- VOTable
-function attrs(tag: string): Record<string, string> {
-  const o: Record<string, string> = {};
-  for (const m of tag.matchAll(/([A-Za-z_:][\w:.-]*)\s*=\s*("([^"]*)"|'([^']*)')/g)) o[m[1]] = unescapeXml(m[3] ?? m[4] ?? "");
-  return o;
-}
-
-function unescapeXml(s: string): string {
-  return s
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
-    .replace(/&amp;/g, "&");
-}
-
 const ID_LIKE = /(^|_)id$|^source_id|_id_/;
 
 function convertScalar(v: string, c: Column): unknown {
@@ -185,38 +161,51 @@ function convertCell(v: string, c: Column): unknown {
     .map((x) => convertScalar(x, { ...c, arraysize: null }));
 }
 
-export function parseVOTable(xml: string): TableResult[] {
-  const tables: TableResult[] = [];
-  for (const tm of xml.matchAll(/<TABLE\b[^>]*>([\s\S]*?)<\/TABLE>/g)) {
-    const body = tm[1];
-    const columns: Column[] = [];
-    for (const fm of body.matchAll(/<FIELD\b([^>]*?)(\/>|>([\s\S]*?)<\/FIELD>)/g)) {
-      const a = attrs(fm[1]);
-      const desc = fm[3] ? /<DESCRIPTION>([\s\S]*?)<\/DESCRIPTION>/.exec(fm[3])?.[1] : undefined;
-      columns.push({
-        name: a.name ?? a.ID ?? `col${columns.length}`,
-        datatype: a.datatype ?? null,
-        arraysize: a.arraysize ?? null,
-        unit: a.unit ?? null,
-        description: desc ? unescapeXml(desc.trim()) : null,
-        ucd: a.ucd ?? null,
-      });
+export function parseVOTable(xml: string, onOverflow?: () => void): TableResult[] {
+  const root = new DOMParser({ onError: onErrorStopParsing }).parseFromString(xml, "application/xml").documentElement;
+  if (root?.localName !== "VOTABLE") throw new UpstreamError("Expected a VOTable from the Gaia data server");
+  const ns = root.namespaceURI;
+  let truncated = false;
+  for (const info of root.getElementsByTagNameNS(ns, "INFO")) {
+    if (info.getAttribute("name") !== "QUERY_STATUS") continue;
+    const parent = info.parentElement;
+    if (parent?.localName === "RESOURCE" && parent.getAttribute("type") === "meta") continue;
+    const status = info.getAttribute("value")?.trim().toUpperCase();
+    if (status === "ERROR") {
+      const detail = info.textContent?.trim().slice(0, 400);
+      throw new UpstreamError(`Gaia DataLink query failed${detail ? `: ${detail}` : ""}`);
     }
-    const rows: unknown[][] = [];
-    const td = /<TABLEDATA>([\s\S]*?)<\/TABLEDATA>/.exec(body);
-    if (td) {
-      for (const tr of td[1].matchAll(/<TR\b[^>]*>([\s\S]*?)<\/TR>/g)) {
-        const cells: string[] = [];
-        for (const c of tr[1].matchAll(/<TD\b[^>]*?(?:\/>|>([\s\S]*?)<\/TD>)/g)) cells.push(unescapeXml(c[1] ?? ""));
-        rows.push(columns.map((col, i) => convertCell(cells[i] ?? "", col)));
-      }
-    } else {
-      const b2 = /<(BINARY2|BINARY)>\s*<STREAM\b[^>]*>([\s\S]*?)<\/STREAM>/.exec(body);
-      if (b2) rows.push(...parseBinary(Buffer.from(b2[2].replace(/\s+/g, ""), "base64"), columns, b2[1] === "BINARY2"));
-    }
-    tables.push({ columns, rows });
+    if (status === "OVERFLOW") truncated = true;
   }
-  return tables;
+  if (truncated) {
+    if (!onOverflow) throw new UpstreamError("Gaia DataLink returned a truncated product (QUERY_STATUS=OVERFLOW)");
+    onOverflow();
+  }
+
+  return Array.from(root.getElementsByTagNameNS(ns, "TABLE"), (table) => {
+    const columns: Column[] = Array.from(table.getElementsByTagNameNS(ns, "FIELD"), (field, i) => ({
+      name: field.getAttribute("name") ?? field.getAttribute("ID") ?? `col${i}`,
+      datatype: field.getAttribute("datatype"),
+      arraysize: field.getAttribute("arraysize"),
+      unit: field.getAttribute("unit"),
+      description: field.getElementsByTagNameNS(ns, "DESCRIPTION")[0]?.textContent?.trim() ?? null,
+      ucd: field.getAttribute("ucd"),
+    }));
+    const td = table.getElementsByTagNameNS(ns, "TABLEDATA")[0];
+    if (td) {
+      const rows = Array.from(td.getElementsByTagNameNS(ns, "TR"), (tr) => {
+        const cells = tr.getElementsByTagNameNS(ns, "TD");
+        return columns.map((col, i) => convertCell(cells[i]?.textContent ?? "", col));
+      });
+      return { columns, rows };
+    }
+    const stream = table.getElementsByTagNameNS(ns, "STREAM")[0];
+    const encoding = stream?.parentElement?.localName;
+    const rows = encoding === "BINARY" || encoding === "BINARY2"
+      ? parseBinary(Buffer.from(stream.textContent ?? "", "base64"), columns, encoding === "BINARY2")
+      : [];
+    return { columns, rows };
+  });
 }
 
 const SIZES: Record<string, number> = {

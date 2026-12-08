@@ -74,15 +74,17 @@ export function Gate<T>({
   if (st.state === "error") return <ErrorLine error={`${label}: ${st.error}`} onRetry={onRetry} />;
   return (
     <>
+      <ProductNotice data={st.data} onRetry={onRetry} />
       {children(st.data)}
-      <BulkSource data={st.data} />
     </>
   );
 }
 
-/** Notes when a DataLink product was read from ESA's bulk-download files instead of the data server. */
-function BulkSource({ data }: { data: unknown }) {
-  const dl = data as { source?: string; coverage?: string; tables?: Array<{ file?: string; rows: unknown[] }> } | null;
+export function ProductNotice({ data, onRetry }: { data: unknown; onRetry?: () => void }) {
+  const dl = data as { truncated?: boolean; source?: string; coverage?: string; tables?: Array<{ file?: string; rows: unknown[] }> } | null;
+  if (dl?.truncated) {
+    return <ErrorLine error="Gaia DataLink truncated this product. Only the returned rows are available." onRetry={onRetry} />;
+  }
   if (!dl || dl.source !== "cdn") return null;
   const file = dl.tables?.find((t) => t.file)?.file;
   const empty = !dl.tables?.some((t) => t.rows.length);
@@ -90,8 +92,8 @@ function BulkSource({ data }: { data: unknown }) {
     return (
       <p className="note">
         {dl.coverage
-          ? `The archive's DataLink server did not answer, and ESA's bulk-download repository publishes this product only for a subset of sources (${dl.coverage}), which does not include this one. Retry later for the full product.`
-          : "The archive's DataLink server did not answer, and ESA's bulk-download repository has no rows for this source."}
+          ? `DataLink could not supply this product. ESA's bulk-download sample (${dl.coverage}) has no rows for this source. Retry later for the full product.`
+          : "DataLink could not supply this product. ESA's bulk-download repository has no rows for this source."}
       </p>
     );
   }
@@ -108,7 +110,7 @@ function BulkSource({ data }: { data: unknown }) {
           , byte-range access)
         </>
       ) : null}{" "}
-      because the archive&apos;s DataLink server did not answer. Same DR4 product and columns.
+      because DataLink could not supply this product.
     </p>
   );
 }

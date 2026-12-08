@@ -17,6 +17,8 @@ export interface DatalinkResult {
   type: string;
   /** "cdn" when read from ESA's bulk-download Parquet files because the DataLink server failed. */
   source?: "datalink" | "cdn";
+  /** The archive marked this product OVERFLOW. Its rows are only a partial result. */
+  truncated?: boolean;
   /** For bulk-download products published only for bright sources. */
   coverage?: string;
   /** One entry per file/table returned by the data server. */
