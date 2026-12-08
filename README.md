@@ -31,6 +31,8 @@ The **Exoplanet candidates** browser filters the published candidate catalogue b
 
 **Asteroid observations** resolves a name or MPC number against `sso_source` and links CCD positions to transit G magnitudes and the mean reflectance spectrum using the negative Solar System source identifier.
 
+Open **Dust along a line of sight** from Home or a source's Field tab. The plot uses paired GSP-Phot distances and G-band extinctions with asymmetric uncertainties, median extinction and counts by distance bin. Cones with over 1,000 usable stars are sampled by catalogue `random_index`.
+
 Open **Compare DR4 sources** on the home page to paste up to eight IDs, or pin neighbours in the
 Field tab and compare them with the target. The comparison URL preserves the source order.
 

@@ -7,6 +7,7 @@ import { imageQuery } from "@/lib/crowded-images";
 import { discoveryQuery } from "@/lib/discover";
 import { planetQuery } from "@/lib/planets";
 import { asteroidQuery } from "@/lib/asteroids";
+import { dustQuery } from "@/lib/dust";
 import { comparisonIds } from "@/lib/compare";
 import { CONE_RADII_ARCMIN } from "@/lib/search";
 import { isValidSourceId } from "@/lib/ids";
@@ -30,7 +31,7 @@ function num(v: string | null, lo: number, hi: number): number | null {
 function buildQuery(sp: URLSearchParams): { adql: string; key: string } {
   const preset = sp.get("preset");
   const catalogueQuery = { discover: discoveryQuery, images: imageQuery, planets: planetQuery,
-    asteroids: asteroidQuery, "asteroid-track": asteroidQuery, "asteroid-spectrum": asteroidQuery };
+    dust: dustQuery, asteroids: asteroidQuery, "asteroid-track": asteroidQuery, "asteroid-spectrum": asteroidQuery };
   if (preset && Object.hasOwn(catalogueQuery,preset)) {
     try {
       const adql = catalogueQuery[preset as keyof typeof catalogueQuery](sp);
