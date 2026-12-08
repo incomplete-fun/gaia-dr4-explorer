@@ -7,6 +7,9 @@ import { Card, Tile } from "../ui";
 import Aladin, { skyStars } from "../Aladin";
 import { useCone } from "@/lib/client/useCone";
 import { useMemo } from "react";
+import { useAnalysisValue } from "@/lib/client/analysisView";
+import { quantities, type Quantity } from "@/lib/provenance";
+import MeasurementOrigin from "./MeasurementOrigin";
 import { CMD, GalacticMap } from "../charts";
 
 const PRODUCTS: Array<{ key: string; label: string; tab: string; flag?: string }> = [
@@ -21,6 +24,8 @@ const PRODUCTS: Array<{ key: string; label: string; tab: string; flag?: string }
 ];
 
 export default function Overview({ d, go }: { d: SourceData; go: (tab: string) => void }) {
+  const [selected, setSelected] = useAnalysisValue("measurement", "", Object.keys(quantities));
+  const inspect = (key: Quantity) => ({ inspect: () => setSelected(selected === key ? "" : key), expanded: selected === key });
   const gs = d.row("gaia_source");
   const fl = d.row("all_source_flags");
   const ra = num(gs?.ra);
@@ -39,9 +44,9 @@ export default function Overview({ d, go }: { d: SourceData; go: (tab: string) =
     <div className="grid">
       <div className="span-12">
         <div className="tiles">
-          <Tile k="G" v={fmt(gs?.phot_g_mean_mag, 5)} unit="mag" e={gs?.phot_g_mean_flux_over_error ? `flux S/N ${fmt(gs.phot_g_mean_flux_over_error, 4)}` : undefined} />
+          <Tile {...inspect("g")} k="G" v={fmt(gs?.phot_g_mean_mag, 5)} unit="mag" e={gs?.phot_g_mean_flux_over_error ? `flux S/N ${fmt(gs.phot_g_mean_flux_over_error, 4)}` : undefined} />
           <Tile k="BP − RP" v={fmt(gs?.bp_rp, 4)} unit="mag" e={gs ? `BP ${fmt(gs.phot_bp_mean_mag, 4)} · RP ${fmt(gs.phot_rp_mean_mag, 4)}` : undefined} />
-          <Tile k="Parallax" v={fmt(plx, 4)} unit="mas" e={eplx ? `± ${fmt(eplx, 2)} · ϖ/σ ${fmt(gs?.parallax_over_error, 3)}` : undefined} />
+          <Tile {...inspect("parallax")} k="Parallax" v={fmt(plx, 4)} unit="mas" e={eplx ? `± ${fmt(eplx, 2)} · ϖ/σ ${fmt(gs?.parallax_over_error, 3)}` : undefined} />
           <Tile
             k="Distance"
             v={dist ? (dist > 2000 ? (dist / 1000).toFixed(2) : dist.toFixed(1)) : num(gs?.distance_gspphot) ? fmt(gs?.distance_gspphot, 4) : "—"}
@@ -49,12 +54,13 @@ export default function Overview({ d, go }: { d: SourceData; go: (tab: string) =
             e={dist ? "1/ϖ, bias-corrected" : num(gs?.distance_gspphot) ? "GSP-Phot (ϖ too noisy)" : undefined}
           />
           <Tile k="Proper motion" v={fmt(gs?.pm, 4)} unit="mas/yr" e={gs ? `μα* ${fmt(gs.pmra, 4)} · μδ ${fmt(gs.pmdec, 4)}` : undefined} />
-          <Tile k="Radial velocity" v={fmt(gs?.radial_velocity, 4)} unit="km/s" e={gs?.radial_velocity_error != null ? `± ${fmt(gs.radial_velocity_error, 2)} · ${gs.rv_nb_transits ?? "?"} transits` : undefined} />
+          <Tile {...inspect("rv")} k="Radial velocity" v={fmt(gs?.radial_velocity, 4)} unit="km/s" e={gs?.radial_velocity_error != null ? `± ${fmt(gs.radial_velocity_error, 2)} · ${gs.rv_nb_transits ?? "?"} transits` : undefined} />
           <Tile k="Teff" v={fmt(gs?.teff, 4)} unit="K" e={gs?.ap_origin ? `logg ${fmt(gs.logg, 3)} · [M/H] ${fmt(gs.mh, 3)} (${gs.ap_origin})` : undefined} />
           <Tile k="Extinction A_G" v={fmt(gs?.ag, 3)} unit="mag" e={gs?.ebpminrp != null ? `E(BP−RP) ${fmt(gs.ebpminrp, 3)}` : undefined} />
           <Tile k="RUWE" v={fmt(gs?.ruwe, 4)} e={num(gs?.ruwe) != null ? (num(gs?.ruwe)! > 1.4 ? "> 1.4: poor single-star fit" : "consistent with single star") : undefined} />
           <Tile k="Variability" v={String(gs?.phot_variable_best_class ?? (gs?.phot_variable_flag === "VARIABLE" ? "variable" : "—"))} e={gs?.phot_variable_score != null ? `score ${fmt(gs.phot_variable_score, 3)}` : undefined} />
         </div>
+        <div id="measurement-origin">{selected && <MeasurementOrigin d={d} quantity={selected as Quantity} />}</div>
       </div>
 
       <Card

@@ -221,6 +221,10 @@ In development you can point DataLink at local files:
 `DATALINK_MOCK_DIR=/path/to/dir npm run dev`, where the directory contains `<RETRIEVAL_TYPE>.zip`
 or `.xml` (ignored in production builds).
 
+On Overview, select G, parallax, or radial velocity to inspect the supplying pipeline,
+catalogue row and source ID, measurement uncertainties, and quality flags. The G view
+compares both published reliability flags and links to ESA’s consolidation notes.
+
 ## Conventions used
 
 - Epoch times: BJD(TCB) − 2455197.5 d; `obs_time_tcb` in ns since J2010.0; reference epoch J2017.5.

@@ -331,6 +331,9 @@ button.small {
   border-radius: 10px;
   padding: 10px 12px;
 }
+button.tile { color: inherit; text-align: left; }
+button.tile:hover, button.tile[aria-expanded="true"] { border-color: var(--accent); }
+.tile > span { display: block; }
 .tile .k {
   font-size: 11px;
   color: var(--text-secondary);

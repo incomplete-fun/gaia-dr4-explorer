@@ -115,17 +115,17 @@ export function ProductNotice({ data, onRetry }: { data: unknown; onRetry?: () =
   );
 }
 
-export function Tile({ k, v, unit, e, title }: { k: string; v: React.ReactNode; unit?: string; e?: React.ReactNode; title?: string }) {
-  return (
-    <div className="tile" title={title}>
-      <div className="k">{k}</div>
-      <div className="v">
-        {v}
-        {unit && <small>{unit}</small>}
-      </div>
-      {e && <div className="e">{e}</div>}
-    </div>
-  );
+export function Tile({ k, v, unit, e, title, inspect, expanded }: {
+  k: string; v: React.ReactNode; unit?: string; e?: React.ReactNode; title?: string; inspect?: () => void; expanded?: boolean;
+}) {
+  const body = <>
+    <span className="k">{k}{inspect && " ⓘ"}</span>
+    <span className="v">{v}{unit && <small>{unit}</small>}</span>
+    {e && <span className="e">{e}</span>}
+  </>;
+  return inspect ? <button type="button" className="tile" onClick={inspect} aria-label={`Inspect ${k} measurement`}
+    aria-expanded={expanded} aria-controls="measurement-origin" title={`Inspect ${k} origin and uncertainty`}>{body}</button>
+    : <div className="tile" title={title}>{body}</div>;
 }
 
 export function KV({ items }: { items: Array<[React.ReactNode, React.ReactNode] | null | false | undefined> }) {
