@@ -29,6 +29,8 @@ Select **Compare releases** beside a DR3 counterpart for the paired measurements
 
 The **Exoplanet candidates** browser filters the published candidate catalogue by detection method and period. Open a candidate to inspect transit visits, orbital measurements or companion masses.
 
+**Asteroid observations** resolves a name or MPC number against `sso_source` and links CCD positions to transit G magnitudes and the mean reflectance spectrum using the negative Solar System source identifier.
+
 Open **Compare DR4 sources** on the home page to paste up to eight IDs, or pin neighbours in the
 Field tab and compare them with the target. The comparison URL preserves the source order.
 
