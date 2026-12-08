@@ -8,6 +8,7 @@ import { truthy, type LoadState } from "@/lib/client/useSourceData";
 import { CONE_RADII_ARCMIN, type Position, type SearchTarget } from "@/lib/search";
 import { rowsAsObjects, type TableResult } from "@/lib/types";
 import { Card, Gate } from "./ui";
+import { ReleaseReport } from "./ReleaseReport";
 
 type Target = Exclude<SearchTarget, { kind: "dr4" }>;
 type Candidates = { table: TableResult; center?: Position & { epoch?: number } };
@@ -29,6 +30,7 @@ export default function SearchResults({ target }: { target: Target }) {
   const [result, setResult] = useState<LoadState<Candidates>>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [radius, setRadius] = useState(1);
+  const [selected, setSelected] = useState("");
   useEffect(() => {
     const controller = new AbortController();
     setResult({ state: "loading" });
@@ -54,12 +56,14 @@ export default function SearchResults({ target }: { target: Target }) {
                 <tr key={String(row.source_id)}>
                   <td><Link prefetch={false} href={`/source/${row.source_id}`}>{String(row.source_id)}</Link></td>
                   <td>{fmt(dr3 ? row.angular_distance : row.sep_arcsec)}</td><td>{fmt(dr3 ? row.magnitude_difference : row.phot_g_mean_mag)}</td>
-                  {dr3 && <td>{row.probable_match == null ? "—" : truthy(row.probable_match) ? "Yes" : "No"}</td>}
+                  {dr3 && <td>{row.probable_match == null ? "—" : truthy(row.probable_match) ? "Yes" : "No"}{" "}
+                    <button className="small" onClick={() => setSelected(String(row.source_id))}>Compare releases</button></td>}
                 </tr>
               ))}</tbody>
             </table></div>
           )}
           {!dr3 && table.rows.length >= 3000 && <p className="note">Showing the nearest 3,000 sources.</p>}
+          {dr3 && selected && <ReleaseReport dr3={target.id} selected={selected} />}
         </>}
       </Gate>
     </Card>

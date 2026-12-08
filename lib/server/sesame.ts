@@ -1,5 +1,6 @@
 import { DOMParser, onErrorStopParsing } from "@xmldom/xmldom";
 import { num } from "../astro";
+import { movePosition } from "../release-report";
 import { validPosition, type Position } from "../search";
 import { UpstreamError } from "./tap";
 
@@ -15,12 +16,7 @@ export function sesamePosition(xml: string): ResolvedPosition | null {
     const east = number("pmRA"), north = number("pmDE");
     if (east === null || north === null) return { ra, dec, epoch: 2000 };
     // Move along the tangent plane from J2000 to the DR4 reference epoch, including at the poles.
-    const rad = Math.PI / 180, a = ra * rad, d = dec * rad, step = 17.5 * rad / 3_600_000;
-    const xy = Math.cos(d) - step * north * Math.sin(d);
-    const x = xy * Math.cos(a) - step * east * Math.sin(a);
-    const y = xy * Math.sin(a) + step * east * Math.cos(a);
-    const z = Math.sin(d) + step * north * Math.cos(d);
-    return { ra: (Math.atan2(y, x) / rad + 360) % 360, dec: Math.atan2(z, Math.hypot(x, y)) / rad, epoch: 2017.5 };
+    return { ...movePosition(ra, dec, east, north, 17.5), epoch: 2017.5 };
   }
   if (/nothing found|no object found/i.test(root.textContent ?? "")) return null;
   throw new Error("Resolver returned no usable position");

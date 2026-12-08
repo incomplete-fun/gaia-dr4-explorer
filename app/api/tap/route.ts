@@ -50,6 +50,17 @@ function buildQuery(sp: URLSearchParams): { adql: string; key: string } {
       key: `tap:${CACHE_VERSION}:compare:${ids.join(",")}`,
     };
   }
+  if (preset === "release-report") {
+    const id = sp.get("id") ?? "";
+    if (!isValidSourceId(id)) throw new UpstreamError("Invalid DR3 source_id", 400);
+    const fields = ["ref_epoch", "ra", "dec", "parallax", "parallax_error", "pmra", "pmra_error",
+      "pmdec", "pmdec_error", "phot_g_mean_mag", "phot_g_mean_flux_over_error"];
+    const paired = fields.flatMap(f => ["a", "b"].map(alias => `${alias}.${f} AS ${alias}_${f}`));
+    return { adql: `SELECT n.source_id, ${paired.join(", ")} FROM gaiadr4.dr3_neighbourhood AS n
+      JOIN gaiadr3.gaia_source AS a ON a.source_id = n.dr3_source_id
+      LEFT OUTER JOIN gaiadr4.gaia_source AS b ON b.source_id = n.source_id
+      WHERE n.dr3_source_id = ${id} ORDER BY n.angular_distance`, key: `tap:${CACHE_VERSION}:release-report:${id}` };
+  }
   if (preset === "dr3") {
     const id = sp.get("id") ?? "";
     if (!isValidSourceId(id)) throw new UpstreamError("Invalid DR3 source_id", 400);
