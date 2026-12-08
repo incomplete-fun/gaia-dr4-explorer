@@ -13,6 +13,7 @@ import { Card, DownloadButtons, ErrorLine, Loading } from "../ui";
 import Plot, { palette } from "../Plot";
 import { ann, arrow, band, corner, hexA, hline, label, vline, type AnnParts } from "../annot";
 import Aladin, { skyStars } from "../Aladin";
+import { ClusterMembers } from "../ClusterMembers";
 
 export default function Field({ d }: { d: SourceData }) {
   const gs = d.row("gaia_source");
@@ -85,6 +86,7 @@ export default function Field({ d }: { d: SourceData }) {
 
       {res.state === "done" && (
         <>
+          <ClusterMembers key={`${d.sourceId}-${radius}`} rows={rows} ra={ra} dec={dec} radius={radius} />
           <Card title="Field map" hint="Offsets of the neighbours from the target on the sky (north up, east left); marker size scales with brightness (G). The dotted circle is the search radius." className="span-6">
             <FieldMap rows={nb} ra={ra} dec={dec} target={gs!} radius={radius} />
           </Card>

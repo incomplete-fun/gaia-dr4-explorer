@@ -30,6 +30,8 @@ Select **Compare releases** beside a DR3 counterpart for the paired measurements
 Open **Compare DR4 sources** on the home page to paste up to eight IDs, or pin neighbours in the
 Field tab and compare them with the target. The comparison URL preserves the source order.
 
+In Field, lasso a proper-motion group and restrict its parallax to see the candidate members on the sky and CMD. An optional equal-area control field uses the same selection.
+
 In the Photometry tab, select a light-curve point or visit from the list to inspect its G/BP/RP measurements, available epoch spectrum, radial velocities and processing flags. The inspector joins exact transit IDs and the analysis link preserves the selected visit.
 
 **Copy analysis link** on a source saves the active tab and its controls in the URL, including the
