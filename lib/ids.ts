@@ -13,9 +13,10 @@ export function isValidSourceId(id: string): boolean {
 
 /** Accept "Gaia DR4 123", "DR3 123", "123" etc. Returns the bare digits or null. */
 export function normaliseSourceInput(raw: string): string | null {
-  const m = /(\d{1,19})\s*$/.exec(raw.trim().replace(/[,_]/g, ""));
+  const m = /^(?:(?:Gaia\s+)?(?:EDR3|DR[1-4])\s+|Gaia\s+)?(\d+(?:[,_]\d+)*)$/i.exec(raw.trim());
   if (!m) return null;
-  return isValidSourceId(m[1]) ? m[1] : null;
+  const id = m[1].replace(/[,_]/g, "");
+  return isValidSourceId(id) ? id : null;
 }
 
 /** Decode the HEALPix level-12 (nested) index packed into a Gaia source_id. */
