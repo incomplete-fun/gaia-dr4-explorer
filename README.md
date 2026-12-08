@@ -28,6 +28,8 @@ Results list the nearest DR4 sources and their G magnitudes.
 Open **Compare DR4 sources** on the home page to paste up to eight IDs, or pin neighbours in the
 Field tab and compare them with the target. The comparison URL preserves the source order.
 
+In the Photometry tab, select a light-curve point or visit from the list to inspect its G/BP/RP measurements, available epoch spectrum, radial velocities and processing flags. The inspector joins exact transit IDs and the analysis link preserves the selected visit.
+
 **Copy analysis link** on a source saves the active tab and its controls in the URL, including the
 photometric band and fold period, the applied field radius and the assumed radial velocity.
 Existing links such as `#photometry` continue to open with the default settings.

@@ -26,6 +26,7 @@ const arr = (v: unknown): (number | null)[] => (Array.isArray(v) ? v.map((x) => 
 
 // ---------------------------------------------------------------- epoch photometry
 export interface BandSeries {
+  transit: (string | null)[];
   t: number[];
   mag: number[];
   flux: number[];
@@ -41,20 +42,34 @@ export type EpochPhot = Record<"G" | "BP" | "RP", BandSeries> & {
 const ZP = { G: 25.6874, BP: 25.3385, RP: 24.7479 }; // DR3 Vega zero points, used only if mag is missing
 
 function emptySeries(): BandSeries {
-  return { t: [], mag: [], flux: [], fluxErr: [], magErr: [], rejected: [] };
+  return { transit: [], t: [], mag: [], flux: [], fluxErr: [], magErr: [], rejected: [] };
 }
 
-function push(s: BandSeries, t: number | null, mag: number | null, flux: number | null, ferr: number | null, rejected: boolean, band: keyof typeof ZP) {
+function push(s: BandSeries, t: number | null, mag: number | null, flux: number | null, ferr: number | null, rejected: boolean, band: keyof typeof ZP, transit: unknown) {
   if (t == null) return;
   let m = mag;
   if (m == null && flux != null && flux > 0) m = ZP[band] - 2.5 * Math.log10(flux);
   if (m == null) return;
+  s.transit.push(transitKey(transit));
   s.t.push(t);
   s.mag.push(m);
   s.flux.push(flux ?? NaN);
   s.fluxErr.push(ferr);
   s.magErr.push(flux && ferr ? (2.5 / Math.LN10) * (ferr / flux) : NaN);
   s.rejected.push(rejected);
+}
+
+export function transitKey(value: unknown): string | null {
+  if (typeof value === "string" && /^\d+$/.test(value)) return value;
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? String(value) : null;
+}
+
+/** Keep all rows from this visit, including separate CCD or photometer tables. */
+export function visitProduct(dl: DatalinkResult, id: string): DatalinkResult {
+  return { ...dl, tables: dl.tables.map(table => {
+    const index = table.columns.findIndex(c => c.name.toLowerCase() === "transit_id");
+    return { ...table, rows: index < 0 ? [] : table.rows.filter(row => transitKey(row[index]) === id) };
+  }).filter(table => table.rows.length > 0) };
 }
 
 export function epochPhotometry(dl: DatalinkResult | null): EpochPhot | null {
@@ -67,15 +82,15 @@ export function epochPhotometry(dl: DatalinkResult | null): EpochPhot | null {
       const band = String(r.band).toUpperCase() as "G" | "BP" | "RP";
       if (band !== "G" && band !== "BP" && band !== "RP") continue;
       const rej = r.rejected_by_photometry === true || r.rejected_by_variability === true;
-      push(out[band], num(r.time), num(r.mag), num(r.flux), num(r.flux_error), rej, band);
+      push(out[band], num(r.time), num(r.mag), num(r.flux), num(r.flux_error), rej, band, r.transit_id);
     }
     return out;
   }
   for (const r of rows) {
     const rej = (key: string) => r[key] === true;
-    push(out.G, num(r.g_obs_time ?? r.g_transit_time), num(r.g_mag ?? r.g_transit_mag), num(r.g_flux ?? r.g_transit_flux), num(r.g_flux_error ?? r.g_transit_flux_error), rej("g_rejected") || rej("rejected_by_photometry"), "G");
-    push(out.BP, num(r.bp_obs_time), num(r.bp_mag), num(r.bp_flux), num(r.bp_flux_error), rej("bp_rejected"), "BP");
-    push(out.RP, num(r.rp_obs_time), num(r.rp_mag), num(r.rp_flux), num(r.rp_flux_error), rej("rp_rejected"), "RP");
+    push(out.G, num(r.g_obs_time ?? r.g_transit_time), num(r.g_mag ?? r.g_transit_mag), num(r.g_flux ?? r.g_transit_flux), num(r.g_flux_error ?? r.g_transit_flux_error), rej("g_rejected") || rej("rejected_by_photometry"), "G", r.transit_id);
+    push(out.BP, num(r.bp_obs_time), num(r.bp_mag), num(r.bp_flux), num(r.bp_flux_error), rej("bp_rejected"), "BP", r.transit_id);
+    push(out.RP, num(r.rp_obs_time), num(r.rp_mag), num(r.rp_flux), num(r.rp_flux_error), rej("rp_rejected"), "RP", r.transit_id);
     const tg = num(r.g_obs_time);
     const g = num(r.g_mag);
     const bp = num(r.bp_mag);

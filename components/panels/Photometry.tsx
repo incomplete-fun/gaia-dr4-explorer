@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import VisitInspector from "./VisitInspector";
 import { useAnalysisValue } from "@/lib/client/analysisView";
 import type { SourceData } from "@/lib/client/useSourceData";
 import { epochPhotometry, type EpochPhot } from "@/lib/products";
@@ -180,6 +181,7 @@ function LightCurves({ d, ep }: { d: SourceData; ep: EpochPhot | null }) {
   const showRej = rejected === "1";
   const [unit, setUnit] = useAnalysisValue("unit", "mag", ["mag", "flux"]);
   const [view, setView] = useAnalysisValue("light", "time", ["time", "fold", "cmd"]);
+  const [visit, setVisit] = useAnalysisValue("transit", "", (v) => /^\d{1,19}$/.test(v));
   const periods = catalogPeriods(d);
 
   if (!ep || !BANDS.some((b) => ep[b].t.length)) return <div className="empty">The epoch photometry product contained no measurements.</div>;
@@ -195,6 +197,7 @@ function LightCurves({ d, ep }: { d: SourceData; ep: EpochPhot | null }) {
       mode: "markers",
       x: idx.map((k) => gaiaTimeToJyear(s.t[k])),
       y,
+      customdata: idx.map((k) => s.transit[k]),
       error_y: { type: "data", array: err, color: p.grid, thickness: 1, width: 0 },
       marker: { size: 5, color: idx.map((k) => (s.rejected[k] ? p.text2 : color[b])), symbol: SYMBOL[b] },
       name: b,
@@ -248,6 +251,7 @@ function LightCurves({ d, ep }: { d: SourceData; ep: EpochPhot | null }) {
       {view === "time" && (
         <Plot
           height={560}
+          onClick={ev => setVisit(String(ev.points?.[0]?.customdata ?? ""))}
           data={traces}
           layout={{
             grid: { rows: 3, columns: 1, pattern: "coupled", roworder: "top to bottom" },
@@ -272,6 +276,7 @@ function LightCurves({ d, ep }: { d: SourceData; ep: EpochPhot | null }) {
               : `${nRej} transits rejected by the Gaia photometric or variability processing are hidden; tick “show rejected” to see them in grey.`}
         </p>
       )}
+      {view === "time" && <VisitInspector d={d} ep={ep} visit={visit} select={setVisit} />}
       {view === "fold" && <FoldView ep={ep} periods={periods} />}
       {view === "cmd" && <ColourEvolution ep={ep} />}
     </>
