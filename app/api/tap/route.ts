@@ -51,6 +51,12 @@ function buildQuery(sp: URLSearchParams): { adql: string; key: string } {
       key: `tap:${CACHE_VERSION}:compare:${ids.join(",")}`,
     };
   }
+  if (preset === "environment") {
+    const id = sp.get("id") ?? "";
+    if (!isValidSourceId(id)) throw new UpstreamError("Invalid parent source ID",400);
+    return {adql:`SELECT source_id, ra, dec FROM gaiadr4.gaia_source_environment WHERE parent_source_id = ${id}`,
+      key:`tap:${CACHE_VERSION}:environment:${id}`};
+  }
   if (preset === "spectral-twins") {
     const id = sp.get("id") ?? "";
     const ra=num(sp.get("ra"),0,360), dec=num(sp.get("dec"),-90,90), colour=num(sp.get("colour"),-100,100);

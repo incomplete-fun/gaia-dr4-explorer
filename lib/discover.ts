@@ -1,9 +1,10 @@
 export const RECIPES = {
+  diffuse: { label: "Stars with residual images", ra:"83.82", dec:"-5.39", radius:"1", product:"has_residual_image" },
   nearby: { label: "Nearby stars with radial velocities", ra: "217.39", dec: "-62.68", radius: "3", plx: "10", snr: "5", rv: "1" },
   rr: { label: "RR Lyrae with light curves", ra: "291.37", dec: "42.78", radius: "0.25", variability: "RR", product: "has_epoch_photometry" },
   binary: { label: "Double-lined binaries with orbital solutions", ra: "75.49", dec: "61.79", radius: "3", sb2: "1" },
 };
-export const PRODUCTS = { has_epoch_photometry: "Light curve", has_xp: "Mean BP/RP spectrum", has_epoch_xp: "Epoch BP/RP spectra", has_epoch_rv: "Epoch velocities", has_epoch_astrometry: "Epoch astrometry" };
+export const PRODUCTS = { has_epoch_photometry: "Light curve", has_xp: "Mean BP/RP spectrum", has_epoch_xp: "Epoch BP/RP spectra", has_epoch_rv: "Epoch velocities", has_epoch_astrometry: "Epoch astrometry", has_residual_image: "Residual image" };
 export const CLASSES = { RR: "RR Lyrae", CEP: "Cepheid", ECL: "Eclipsing binary", LPV: "Long-period variable" };
 export const SAMPLE_LIMIT = 300;
 

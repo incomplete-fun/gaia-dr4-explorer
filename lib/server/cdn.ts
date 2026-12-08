@@ -31,6 +31,7 @@ interface Product {
 
 /** DataLink retrieval types that have a bulk-download equivalent. */
 export const CDN_PRODUCTS: Record<string, Product> = {
+  RESIDUAL_IMAGE: { dir: "Source_environment/ResidualImage" },
   MEAN_SPECTRUM_RVS: { dir: "Spectroscopy/RvsMeanSpectrum" },
   MEAN_SPECTRUM_XP: { dir: "Spectroscopy/XpContinuousMeanSpectrum" },
   EPOCH_PARAMETERS_RVS_SINGLE: { dir: "Spectroscopy/RvsEpochParametersSingle" },

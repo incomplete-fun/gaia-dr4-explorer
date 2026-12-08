@@ -14,6 +14,7 @@ import Plot, { palette } from "../Plot";
 import { ann, arrow, band, corner, hexA, hline, label, vline, type AnnParts } from "../annot";
 import Aladin, { skyStars } from "../Aladin";
 import { ClusterMembers } from "../ClusterMembers";
+import { ResidualImage } from "../ResidualImage";
 
 export default function Field({ d }: { d: SourceData }) {
   const gs = d.row("gaia_source");
@@ -47,6 +48,7 @@ export default function Field({ d }: { d: SourceData }) {
 
   return (
     <div className="grid">
+      <ResidualImage d={d} />
       <Card
         title="Cone search"
         hint="Gaia DR4 sources around the target (gaiadr4.gaia_source)."

@@ -14,6 +14,7 @@ import urllib.request
 
 BASE = "https://cdn.gea.esac.esa.int/Gaia/gdr4"
 PRODUCTS = [
+    "Source_environment/ResidualImage",
     "Spectroscopy/RvsMeanSpectrum",
     "Spectroscopy/XpContinuousMeanSpectrum",
     "Spectroscopy/RvsEpochParametersSingle",

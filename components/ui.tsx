@@ -110,7 +110,7 @@ export function ProductNotice({ data, onRetry }: { data: unknown; onRetry?: () =
           , byte-range access)
         </>
       ) : null}{" "}
-      because DataLink could not supply this product.
+      {(data as {type?:string}).type === "RESIDUAL_IMAGE" ? "using the published image array." : "because DataLink could not supply this product."}
     </p>
   );
 }

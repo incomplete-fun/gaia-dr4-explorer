@@ -11,6 +11,7 @@ export const DATALINK_BASE = "https://gea.esac.esa.int/data-server/data";
 
 /** Retrieval types offered for Gaia DR4 (astroquery load_data docstring + ESA programmatic-access page). */
 export const DATALINK_TYPES = new Set([
+  "RESIDUAL_IMAGE",
   "EPOCH_PHOTOMETRY",
   "EPOCH_PHOTOMETRY_CCD",
   "EPOCH_ASTROMETRY",

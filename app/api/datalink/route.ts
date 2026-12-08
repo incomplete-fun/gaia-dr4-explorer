@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
     const key = `dl:${CACHE_VERSION}:${type}:${id}`;
     const cdnKey = `cdn:${CACHE_VERSION}:${type}:${id}${type === "MEAN_SPECTRUM_XP" ? ":cov" : ""}`;
     const hasCdn = type in CDN_PRODUCTS;
-    let tables: Array<TableResult & { file: string }>;
+    let tables: Array<TableResult & { file: string }> | undefined;
     let source: "datalink" | "cdn" = "datalink";
     let truncated = false;
     let xCache = "HIT";
@@ -41,12 +41,13 @@ export async function GET(req: NextRequest) {
     if (directHit) {
       tables = directHit;
     } else if (cdnHit) {
-      tables = JSON.parse(cdnHit.toString("utf8"));
+      tables = JSON.parse(cdnHit.toString("utf8")) as Array<TableResult & { file: string }>;
       source = "cdn";
     } else {
       xCache = "MISS";
       const t0 = Date.now();
-      try {
+      // Residual-image arrays use the Gaia Parquet data model; ESA DataLink serves image FITS.
+      if (type !== "RESIDUAL_IMAGE" || !useCache) try {
         const fresh = await fetchDatalinkRaw(type, id);
         const ms = Date.now() - t0;
         tables = parseAny(fresh, type, () => { truncated = true; });
@@ -55,6 +56,8 @@ export async function GET(req: NextRequest) {
         // The DataLink server is down or failing: read the same DR4 product from the bulk-download
         // Parquet files instead (mean RVS spectrum, mean XP coefficients, epoch radial velocities).
         if (!hasCdn || !useCache) throw e;
+      }
+      if (!tables) {
         const t1 = Date.now();
         const t = await fetchFromCdn(type, id);
         tables = t.rows.length ? [t] : [];
