@@ -9,6 +9,7 @@ import { fmt, gaiaTimeToDate, gaiaTimeToJyear, jyearToGaiaTime, num, obmtNsToGai
 import { Card, Gate, KV, Loading, Toggle } from "../ui";
 import Plot, { palette } from "../Plot";
 import { ann, band, corner, hline, label, span, vline, type AnnParts } from "../annot";
+import DoubleRv from "./DoubleRv";
 import { Dr3XpCard, PrototypeXpCard } from "./XpSpectra";
 import type { Row } from "@/lib/types";
 
@@ -49,7 +50,7 @@ export interface RvOrbit {
 }
 
 /** Spectroscopic orbit from the NSS / RVS two-body tables, if any. */
-export function rvOrbit(d: SourceData): RvOrbit | null {
+export function rvOrbit(d: SourceData, requireDouble = false): RvOrbit | null {
   const gs = d.row("gaia_source");
   const ref = jyearToGaiaTime(num(gs?.ref_epoch) ?? 2017.5);
   const cands: Array<[string, Row]> = [
@@ -61,13 +62,16 @@ export function rvOrbit(d: SourceData): RvOrbit | null {
     const P = num(r.period);
     const K = num(r.semi_amplitude_primary);
     const g = num(r.center_of_mass_velocity);
-    if (P && K != null && g != null) {
+    const K2 = num(r.semi_amplitude_secondary);
+    const ecc = num(r.eccentricity) ?? 0;
+    if (requireDouble && (K2 == null || K2 <= 0 || num(r.t_periastron) == null || (ecc > 0 && num(r.arg_periastron) == null))) continue;
+    if (P != null && P > 0 && K != null && g != null && ecc >= 0 && ecc < 1) {
       return {
         source: src,
-        el: { period: P, tPeri: ref + (num(r.t_periastron) ?? 0), e: num(r.eccentricity) ?? 0, omegaDeg: num(r.arg_periastron) ?? 0 },
+        el: { period: P, tPeri: ref + (num(r.t_periastron) ?? 0), e: ecc, omegaDeg: num(r.arg_periastron) ?? 0 },
         K,
         gamma: g,
-        K2: num(r.semi_amplitude_secondary),
+        K2,
       };
     }
   }
@@ -77,6 +81,7 @@ export function rvOrbit(d: SourceData): RvOrbit | null {
 export default function Spectroscopy({ d }: { d: SourceData }) {
   const gs = d.row("gaia_source");
   const rvsRow = d.row("all_source_rvs");
+  const doubleOrbit = rvOrbit(d, true);
   return (
     <div className="grid">
       <Card title="Epoch radial velocities" hint="Per-transit RVS radial velocities (EPOCH_PARAMETERS_RVS_SINGLE), with the published orbit when one exists. Positive RV = moving away from us. With an orbit: γ is the systemic (centre-of-mass) velocity, the bracket spans the full model swing 2K, phase 0 is periastron, and the lower panel shows the residuals O − C (observed minus model). Grey points are epochs the pipeline flagged (validity flag false or outlier probability > 0.5)." className="span-12">
@@ -84,6 +89,8 @@ export default function Spectroscopy({ d }: { d: SourceData }) {
           {(dl) => <RvCurve d={d} dl={dl} />}
         </Gate>
       </Card>
+
+      {(doubleOrbit || d.datalink.EPOCH_PARAMETERS_RVS_DOUBLE) && <DoubleRv d={d} orbit={doubleOrbit} />}
 
       <Card title="Mean RVS spectrum" hint="Normalised, rest-frame mean spectrum, 846–870 nm at 0.025 nm sampling (MEAN_SPECTRUM_RVS): the combination of all valid transit spectra after shifting each by its radial velocity. Flux is divided by the continuum, so 1 = continuum and dips are absorption lines. Labelled ticks mark lines at their vacuum rest wavelengths: the Ca II infrared triplet (strong in most stars), Fe I/Ti I metal lines (cool stars) and hydrogen Paschen lines (hot stars only). In cool giants, weak CN molecular lines fill much of the window." className="span-8">
         <Gate st={d.datalink["MEAN_SPECTRUM_RVS"]} label="mean RVS spectrum" onRetry={() => d.loadDatalink("MEAN_SPECTRUM_RVS")} absent="No mean RVS spectrum is published for this source.">

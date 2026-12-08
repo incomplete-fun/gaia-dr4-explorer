@@ -56,6 +56,8 @@ export async function fetchDatalinkRaw(type: string, sourceId: string): Promise<
   logUpstream(`datalink ${type} ${sourceId}`);
   const res = await fetch(`${DATALINK_BASE}?${params}`, {
     headers: { "User-Agent": "gaia-dr4-explorer/0.1" },
+    // Reserve time within the route budget for a Parquet lookup if the SB2 endpoint stalls.
+    signal: type === "EPOCH_PARAMETERS_RVS_DOUBLE" ? AbortSignal.timeout(20_000) : undefined,
     cache: "no-store",
   });
   const buf = Buffer.from(await res.arrayBuffer());

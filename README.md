@@ -10,7 +10,7 @@ astrometry, GSP-Phot MCMC), and renders them across eight tabs:
 | Astrometry | distance posterior, proper-motion ellipses, predicted sky path, correlation matrix, RUWE and σϖ vs G against a DR4 sample, epoch-astrometry residuals with an independent 5-parameter refit |
 | Kinematics & orbit | U/V/W, Toomre diagram (Galactocentric), U–V plane, 2-Gyr orbit in an MWPotential2014-like potential (x–y, R–z, r(t)/z(t)), orbital parameters with Monte-Carlo ranges; optional assumed RV |
 | Photometry & variability | G/BP/RP light curves, generalised Lomb–Scargle periodogram + Fourier-fit folding, colour evolution, GSPC SED, vari_* statistics and classifier probabilities, period–amplitude diagram against DR4 RR Lyrae / Cepheids / LPVs |
-| Spectra & RV | epoch RVs with the published orbit and O−C, mean & epoch RVS spectra (dynamic spectrum by time or orbital phase), Ca II triplet velocity profiles, RVS transit coverage, calibrated Gaia DR3 BP/RP spectrum (GAVO mirror), DR4 XP prototype spectrum of the source's SOM neuron, XP coefficients, epoch XP spectra |
+| Spectra & RV | single- and double-lined epoch RVs with published Keplerian curves, component uncertainties and O−C residuals, mean & epoch RVS spectra (dynamic spectrum by time or orbital phase), Ca II triplet velocity profiles, RVS transit coverage, calibrated Gaia DR3 BP/RP spectrum (GAVO mirror), DR4 XP prototype spectrum of the source's SOM neuron, XP coefficients, epoch XP spectra |
 | Binarity / NSS | orbital elements (incl. Campbell elements from Thiele–Innes), photocentre orbit, RV model, nss_masses, correlation matrix |
 | Astrophysical parameters | Kiel diagram + CMD, physical HR diagram (FLAME L vs Teff with constant-radius lines), per-epoch parameters (ap_rvs_epoch / ap_xp_epoch), per-module comparison, GSP-Phot MCMC posteriors, GSP-Spec abundances, DSC, FLAME |
 | Field & neighbours | cone search, survey overlay, field map, vector-point diagram, field CMD, parallax / proper-motion distributions, neighbour table |
@@ -51,9 +51,7 @@ positions locally.
 - **Orbit model sanity checks:** circular speed 220 km/s at 8 kpc; energy drift ~1e-6 over 2 Gyr; the
   Sun's own orbit comes out nearly circular (e ≈ 0.07); Gaia BH3 comes out retrograde and eccentric
   (halo).
-- **DataLink products verified against real DR4 data.** ESA's DataLink data server
-  (`/data-server/data`) has returned HTTP 503 since DR4 came out (confirmed from outside this machine
-  too). Every DataLink panel now falls back to ESA's bulk-download repository
+- **DataLink products verified against real DR4 data.** When ESA's DataLink service is unavailable, products with a bulk equivalent fall back to ESA's bulk-download repository
   (`https://cdn.gea.esac.esa.int/Gaia/gdr4/`, VOParquet files), reading just one source's rows with
   HTTP range requests (see *How it works*). With real DR4 data this checks the epoch RVs, mean RVS
   spectrum, Ca II profiles, XP coefficients, epoch photometry, epoch XP spectra, epoch RVS spectra,
@@ -63,8 +61,11 @@ positions locally.
   Limits of the fallback: epoch RVS spectra, epoch XP spectra and epoch astrometry are in the
   repository only for the "golden sample" (nominally G_RVS < 14 / G < 16; some bright stars are
   missing), and the UI says so. Products with no bulk equivalent (`EPOCH_PHOTOMETRY_CCD`,
-  `EPOCH_ASTROMETRY_BRIGHT`, `EPOCH_PARAMETERS_RVS_DOUBLE`, the epoch flags) still need DataLink.
-  The direct DataLink path (VOTable parsing) has still not been tested against a live server.
+  `EPOCH_ASTROMETRY_BRIGHT`, the epoch flags) still need DataLink.
+  For Gaia DR4 285412916263585024, DataLink and bulk Parquet both returned 13 double-lined transits.
+  Applying the NSS exchange flag to velocity, uncertainty and validity together gives 12 assigned
+  transits with primary/secondary Keplerian residual RMS of 1.59/1.61 km/s. Transits with a null
+  assignment are plotted separately and are excluded from component residuals.
 - **Extra spectra:** the calibrated Gaia DR3 BP/RP spectrum (400–800 nm, GAVO Data Center mirror,
   matched through `dr3_neighbourhood`) and the DR4 XP prototype spectrum of the source's UCA/OA SOM
   neuron (`ap_class` → `*_neuron_xp_spectra`). Verified with live data. The OA branch is untested:

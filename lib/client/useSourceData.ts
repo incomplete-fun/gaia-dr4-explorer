@@ -94,18 +94,19 @@ export function truthy(v: unknown): boolean {
 }
 
 /** DataLink products to request, derived from the all_source_flags row (or everything if unknown). */
-export function wantedProducts(flags: Row | null, gs: Row | null): string[] {
+export function wantedProducts(flags: Row | null, gs: Row | null, rvs: Row | null = null): string[] {
+  const double = truthy(gs?.rv_assumed_sb2) || truthy(flags?.rv_assumed_sb2) || truthy(rvs?.rv_assumed_sb2)
+    || Number(gs?.fraction_double_lined) > 0 || Number(rvs?.fraction_double_lined) > 0;
+  const doubleProducts = double ? ["EPOCH_PARAMETERS_RVS_DOUBLE"] : [];
   if (!flags) {
-    return ["EPOCH_PHOTOMETRY", "MEAN_SPECTRUM_XP", "MEAN_SPECTRUM_RVS", "EPOCH_PARAMETERS_RVS_SINGLE", "MCMC_GSP_PHOT"];
+    return ["EPOCH_PHOTOMETRY", "MEAN_SPECTRUM_XP", "MEAN_SPECTRUM_RVS", "EPOCH_PARAMETERS_RVS_SINGLE", "MCMC_GSP_PHOT", ...doubleProducts];
   }
   const out: string[] = [];
   if (truthy(flags.has_epoch_photometry)) out.push("EPOCH_PHOTOMETRY");
   if (truthy(flags.has_xp)) out.push("MEAN_SPECTRUM_XP");
   if (truthy(flags.has_rvs)) out.push("MEAN_SPECTRUM_RVS");
-  if (truthy(flags.has_epoch_rv)) {
-    out.push("EPOCH_PARAMETERS_RVS_SINGLE");
-    if (truthy(gs?.rv_assumed_sb2) || truthy(flags.rv_assumed_sb2)) out.push("EPOCH_PARAMETERS_RVS_DOUBLE");
-  }
+  if (truthy(flags.has_epoch_rv)) out.push("EPOCH_PARAMETERS_RVS_SINGLE");
+  out.push(...doubleProducts);
   if (truthy(flags.has_mcmc_gspphot)) out.push("MCMC_GSP_PHOT");
   if (truthy(flags.has_epoch_xp)) out.push("EPOCH_SPECTRUM_XP");
   if (truthy(flags.has_epoch_rvs)) out.push("EPOCH_SPECTRUM_RVS");
@@ -214,14 +215,16 @@ export function useSourceData(sourceId: string): SourceData {
   // Stage 2b: DataLink products, once the flags tell us what exists.
   const flagsState = tables["all_source_flags"];
   const gsState = tables["gaia_source"];
+  const rvsState = tables["all_source_rvs"];
   useEffect(() => {
     if (flagsState?.state !== "done") return;
     const flags = firstRow(flagsState.data);
     const gs = gsState?.state === "done" ? firstRow(gsState.data) : null;
     if (!flags && gsState?.state !== "done") return;
     if (!flags && !gs) return; // source is in neither table: nothing to fetch
-    wantedProducts(flags, gs).forEach((t) => loadDatalink(t));
-  }, [flagsState, gsState, loadDatalink]);
+    const rvs = rvsState?.state === "done" ? firstRow(rvsState.data) : null;
+    wantedProducts(flags, gs, rvs).forEach((t) => loadDatalink(t));
+  }, [flagsState, gsState, rvsState, loadDatalink]);
 
   const get = (name: string) => {
     const s = tables[name];

@@ -4,6 +4,7 @@ import SearchBox from "@/components/SearchBox";
 const EXAMPLES = [
   { id: "2014658283977848192", name: "Long-period variable in a binary", note: "LPV · SB1 orbit · RVS spectra" },
   { id: "4373465352415301632", name: "Gaia BH1", note: "Dormant black hole binary" },
+  { id: "285412916263585024", name: "Double-lined spectroscopic binary", note: "Two measured velocities · 41.9-day orbit", tab: "spectra" },
   { id: "4318465066420528000", name: "Gaia BH3", note: "Astrometric + spectroscopic orbit" },
   { id: "5853498713190525696", name: "Proxima Centauri", note: "Nearest star · 768 mas parallax" },
   { id: "2125982599343482624", name: "RR Lyrae", note: "Prototype RR Lyrae pulsator" },
@@ -28,7 +29,7 @@ export default function Home() {
       <Link href="/compare">Compare DR4 sources</Link>
       <div className="examples">
         {EXAMPLES.map((e) => (
-          <Link key={e.id} className="example" href={`/source/${e.id}`}>
+          <Link key={e.id} className="example" href={`/source/${e.id}${e.tab ? "#" + e.tab : ""}`}>
             <div style={{ fontWeight: 600 }}>{e.name}</div>
             <div className="id">{e.id}</div>
             <div className="note" style={{ marginTop: 2 }}>{e.note}</div>

@@ -36,6 +36,7 @@ export const CDN_PRODUCTS: Record<string, Product> = {
   MEAN_SPECTRUM_RVS: { dir: "Spectroscopy/RvsMeanSpectrum" },
   MEAN_SPECTRUM_XP: { dir: "Spectroscopy/XpContinuousMeanSpectrum", skip: ["bp_coefficient_correlations", "rp_coefficient_correlations"] },
   EPOCH_PARAMETERS_RVS_SINGLE: { dir: "Spectroscopy/RvsEpochParametersSingle" },
+  EPOCH_PARAMETERS_RVS_DOUBLE: { dir: "Spectroscopy/RvsEpochParametersDouble" },
   EPOCH_PHOTOMETRY: { dir: "Photometry/EpochPhotometry" },
   MCMC_GSP_PHOT: { dir: "Astrophysical_parameters/McmcSamplesGspPhot" },
   EPOCH_SPECTRUM_RVS: { dir: "Golden_sample/RvsEpochSpectrumGoldenSample", limit: "G_RVS < 14" },

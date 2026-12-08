@@ -116,6 +116,35 @@ export function epochRv(dl: DatalinkResult | null): EpochRv | null {
   return out;
 }
 
+export interface DoubleRvPoint {
+  time: number;
+  component: "primary" | "secondary";
+  rv: number;
+  error: number | null;
+  flagged: boolean;
+  ordered: boolean;
+}
+
+export function doubleEpochRv(dl: DatalinkResult | null): DoubleRvPoint[] {
+  const points: DoubleRvPoint[] = [];
+  for (const table of dl?.tables ?? []) {
+    for (const row of rowsAsObjects(table)) {
+      const r = lower(row);
+      const time = num(r.obs_time_rv);
+      if (time == null) continue;
+      for (const component of ["primary", "secondary"] as const) {
+        // RVS columns are per-transit labels. Apply the NSS exchange to the entire measurement.
+        const column = r.is_reordered === true ? (component === "primary" ? "secondary" : "primary") : component;
+        const rv = num(r[`radial_velocity_${column}`]);
+        if (rv == null) continue;
+        points.push({ time, component, rv, error: num(r[`radial_velocity_${column}_error`]),
+          flagged: r[`rv_validity_flag_${column}`] === false, ordered: typeof r.is_reordered === "boolean" });
+      }
+    }
+  }
+  return points;
+}
+
 // ---------------------------------------------------------------- RVS spectra
 export const RVS_WAVELENGTH = Array.from({ length: 961 }, (_, i) => 846 + i * 0.025); // nm, DR4 data model
 

@@ -17,6 +17,7 @@ PRODUCTS = [
     "Spectroscopy/RvsMeanSpectrum",
     "Spectroscopy/XpContinuousMeanSpectrum",
     "Spectroscopy/RvsEpochParametersSingle",
+    "Spectroscopy/RvsEpochParametersDouble",
     "Golden_sample/RvsEpochSpectrumGoldenSample",
     "Golden_sample/XpEpochSpectrumGoldenSample",
     "Photometry/EpochPhotometry",
@@ -53,6 +54,7 @@ for path in PRODUCTS:
             assert ps == list(range(1, len(ps) + 1)), (path, region, s)
             spec.append(f"{s}:{len(ps)}")
         index[region] = ",".join(spec)
+    assert index, f"no regional Parquet files for {path}"
     regions = set(index)
     assert not [r for r in regions if any(r[:k] in regions for k in range(1, len(r)))], "regions must be prefix-free"
     out[path] = index
