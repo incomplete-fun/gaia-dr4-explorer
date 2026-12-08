@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useAnalysisValue } from "@/lib/client/analysisView";
+import { useState } from "react";
 import { sourceIsAbsent, useSourceData, type SourceData } from "@/lib/client/useSourceData";
 import { fmt, num, sexagesimal } from "@/lib/astro";
 import { Loading, ErrorLine } from "./ui";
@@ -115,16 +116,8 @@ function Progress({ d }: { d: SourceData }) {
 
 export default function Explorer({ sourceId }: { sourceId: string }) {
   const d = useSourceData(sourceId);
-  const [tab, setTab] = useState<TabKey>("overview");
-
-  useEffect(() => {
-    const h = window.location.hash.slice(1) as TabKey;
-    if (TABS.some(([k]) => k === h)) setTab(h);
-  }, []);
-  const choose = (k: TabKey) => {
-    setTab(k);
-    history.replaceState(null, "", `#${k}`);
-  };
+  const [tab, choose] = useAnalysisValue("tab", "overview", TABS.map(([k]) => k));
+  const [copied, setCopied] = useState("");
 
   const gsState = d.tables["gaia_source"];
   if (sourceIsAbsent(d)) {
@@ -145,6 +138,13 @@ export default function Explorer({ sourceId }: { sourceId: string }) {
       {d.probe.state === "error" && <ErrorLine error={`Catalogue table search: ${d.probe.error}`} onRetry={d.loadMissing} />}
       {gsState?.state === "loading" && !d.row("gaia_source") && <Loading label="Querying the Gaia archive" slow={gsState.slow} />}
       {gsState?.state === "error" && <ErrorLine error={`gaia_source: ${gsState.error}`} onRetry={() => d.loadTable("gaia_source")} />}
+      <div className="controls">
+        <button className="small" onClick={async () => {
+          try { await navigator.clipboard.writeText(window.location.href); setCopied(window.location.href); }
+          catch { setCopied("manual"); }
+        }}>Copy analysis link</button>
+        <span role="status">{copied === "manual" ? "Copy the URL from your address bar." : copied && copied === window.location.href ? "Link copied" : ""}</span>
+      </div>
       <nav className="tabs" role="tablist">
         {TABS.map(([k, label]) => (
           <button key={k} role="tab" className="tab" aria-selected={tab === k} onClick={() => choose(k)}>

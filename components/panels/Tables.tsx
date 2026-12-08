@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useAnalysisValue } from "@/lib/client/analysisView";
 import type { SourceData } from "@/lib/client/useSourceData";
 import type { TableResult } from "@/lib/types";
 import { DR4_TABLES } from "@/lib/tables";
@@ -20,7 +20,7 @@ export function catalogueExport(d: SourceData): Record<string, TableResult> | nu
 }
 
 export default function Tables({ d }: { d: SourceData }) {
-  const [q, setQ] = useState("");
+  const [q, setQ] = useAnalysisValue("tableFilter", "");
   const counts = d.probe.state === "done" ? d.probe.data : null;
   const present = DR4_TABLES.filter((t) => (counts ? (counts[t.name] ?? 0) > 0 : d.tables[t.name]?.state === "done" && (d.table(t.name)?.rows.length ?? 0) > 0));
   const dlTypes = Object.keys(d.datalink);

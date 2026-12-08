@@ -77,3 +77,15 @@ test("source comparison preserves selection order, distinguishes missing stars a
   assert.match(html, /No main catalogue row/);
   assert.match(html, /1.00 ± 0.20/);
 });
+
+test("share links round-trip each setting while preserving legacy tab fragments", async () => {
+  const { changeView } = await import("../lib/client/analysisView");
+  let hash = changeView("#photometry", "light", "fold", "time");
+  hash = changeView(hash, "band", "BP", "G");
+  hash = changeView(hash, "periodSource", "RR Lyrae (pf)", "Periodogram peak");
+  assert.equal(new URLSearchParams(hash.split("?")[1]).get("periodSource"), "RR Lyrae (pf)");
+  hash = changeView(hash, "band", "G", "G");
+  hash = changeView(hash, "tab", "field", "overview");
+  assert.equal(hash, "#field?light=fold&periodSource=RR+Lyrae+%28pf%29");
+  assert.equal(changeView("", "tab", "kinematics", "overview"), "#kinematics");
+});

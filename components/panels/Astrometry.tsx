@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useAnalysisValue } from "@/lib/client/analysisView";
+
+import { useMemo } from "react";
 import type { SourceData } from "@/lib/client/useSourceData";
 import { fmt, jyearToGaiaTime, gaiaTimeToJyear, K_KMS, num, pm, skyPath, uvw, wls, thieleInnesOffset, thieleInnesFromRow, median, withUnit } from "@/lib/astro";
 import { epochAstrometry } from "@/lib/products";
@@ -261,7 +263,7 @@ const L_PRIOR = 1350; // pc, length scale of the distance prior used by distance
 
 function ParallaxPlot({ plx, sig }: { plx: number | null; sig: number | null }) {
   const p = palette();
-  const [view, setView] = useState("dist");
+  const [view, setView] = useAnalysisValue("distanceView", "dist", ["dist", "plx"]);
   const post = useMemo(() => (plx != null && sig ? distancePosterior(plx, sig, L_PRIOR) : null), [plx, sig]);
   if (plx == null || !sig) return <div className="empty">No parallax (2-parameter solution).</div>;
   const snr = plx / sig;
@@ -587,7 +589,7 @@ function SkyPathPlot({ gs, plx }: { gs: Row; plx: number | null }) {
 function EpochAstrometry({ d, gs, obsRaw }: { d: SourceData; gs: Row; obsRaw: Parameters<typeof epochAstrometry>[0] }) {
   const p = palette();
   const ea = useMemo(() => epochAstrometry(obsRaw), [obsRaw]);
-  const [mode, setMode] = useState("resid");
+  const [mode, setMode] = useAnalysisValue("epochAstrometry", "resid", ["resid", "scan", "raw"]);
   // Astrometric NSS orbit (Thiele–Innes, or Campbell elements converted to Thiele–Innes).
   const orbit = d.rows("nss_two_body_orbit").find((r) => thieleInnesFromRow(r) != null && num(r.period) != null && num(r.t_periastron) != null);
   const ti = orbit ? thieleInnesFromRow(orbit) : null;

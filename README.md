@@ -26,6 +26,10 @@ Results list the nearest DR4 sources and their G magnitudes.
 Open **Compare DR4 sources** on the home page to paste up to eight IDs, or pin neighbours in the
 Field tab and compare them with the target. The comparison URL preserves the source order.
 
+**Copy analysis link** on a source saves the active tab and its controls in the URL, including the
+photometric band and fold period, the applied field radius and the assumed radial velocity.
+Existing links such as `#photometry` continue to open with the default settings.
+
 Every plot is annotated to explain itself: reference lines and thresholds (e.g. RUWE 1.4, γ, ±RMS),
 labelled regions (main sequence, giants, white dwarfs; thin/thick disc/halo), direction hints
 ("↑ brighter", "← hotter"), the source's own values written on the plot, and a "How to read"

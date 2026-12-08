@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRetryFailed, type SourceData } from "@/lib/client/useSourceData";
+import { useAnalysisValue } from "@/lib/client/analysisView";
+import { CONE_RADII_ARCMIN } from "@/lib/search";
 import { MAX_COMPARE } from "@/lib/compare";
 import { tapQuery } from "@/lib/client/api";
 import { fmt, num } from "@/lib/astro";
@@ -16,36 +18,28 @@ export default function Field({ d }: { d: SourceData }) {
   const gs = d.row("gaia_source");
   const ra = num(gs?.ra);
   const dec = num(gs?.dec);
-  const [radius, setRadius] = useState(1); // arcmin
-  // `r` records the radius the results were searched with (the select can change before Search is pressed)
-  const [res, setRes] = useState<{ state: "idle" | "loading" | "done" | "error"; data?: TableResult; error?: string; slow?: boolean; r?: number }>({ state: "idle" });
-
-  const run = () => {
-    if (ra == null || dec == null) return;
-    const r = radius;
-    setRes({ state: "loading" });
-    const p: Record<string, string> = { preset: "cone", ra: ra.toFixed(8), dec: dec.toFixed(8), r: (radius / 60).toFixed(5) };
-    if (d.refresh) p.refresh = "1";
-    tapQuery(p, undefined, () => setRes({ state: "loading", slow: true })).then(
-      (data) => setRes({ state: "done", data, r }),
-      (e: Error) => setRes({ state: "error", error: e.message }),
-    );
-  };
-  // auto-run once coordinates are known, and again after "Reload all"
-  const gen0 = useRef(d.gen);
+  const [applied, setApplied] = useAnalysisValue("radius", "1", CONE_RADII_ARCMIN.map(String));
+  const [draft, setDraft] = useState<string | null>(null);
+  const radius = Number(applied);
+  const [attempt, setAttempt] = useState(0);
+  const [res, setRes] = useState<{ state: "idle" | "loading" | "done" | "error"; data?: TableResult; error?: string; slow?: boolean }>({ state: "idle" });
+  const retry = () => setAttempt((n) => n + 1);
+  useRetryFailed(d, res.state === "error", retry);
   useEffect(() => {
-    if (ra == null) return;
-    if (res.state === "idle" || d.gen !== gen0.current) {
-      gen0.current = d.gen;
-      run();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ra, d.gen]);
-  useRetryFailed(d, res.state === "error", run);
+    if (ra == null || dec == null) return;
+    const ctl = new AbortController();
+    setRes({ state: "loading" });
+    const params: Record<string, string> = { preset: "cone", ra: ra.toFixed(8), dec: dec.toFixed(8), r: (radius / 60).toFixed(5) };
+    if (d.refresh) params.refresh = "1";
+    tapQuery(params, ctl.signal, () => { if (!ctl.signal.aborted) setRes({ state: "loading", slow: true }); }).then(
+      (data) => { if (!ctl.signal.aborted) setRes({ state: "done", data }); },
+      (err: Error) => { if (!ctl.signal.aborted) setRes({ state: "error", error: err.message }); },
+    );
+    return () => ctl.abort();
+  }, [ra, dec, radius, d.refresh, d.gen, attempt]);
 
   const rows = useMemo(() => (res.data ? rowsAsObjects(res.data) : []), [res.data]);
   const nb = rows.filter((r) => String(r.source_id) !== d.sourceId);
-  const rUsed = res.r ?? radius;
   const stars = useMemo(() => (res.state === "done" ? skyStars(rows, d.sourceId, gs) : undefined), [res.state, rows, d.sourceId, gs]);
 
   if (ra == null || dec == null) return <div className="empty">Waiting for the source position…</div>;
@@ -60,15 +54,15 @@ export default function Field({ d }: { d: SourceData }) {
           <>
             <label>
               radius
-              <select value={radius} onChange={(e) => setRadius(Number(e.target.value))}>
-                {[0.25, 0.5, 1, 2, 3, 5, 10].map((r) => (
+              <select value={draft ?? applied} onChange={(e) => setDraft(e.target.value)}>
+                {CONE_RADII_ARCMIN.map((r) => (
                   <option key={r} value={r}>
                     {r}′
                   </option>
                 ))}
               </select>
             </label>
-            <button className="small" onClick={run}>
+            <button className="small" onClick={() => { if (draft && draft !== applied) setApplied(draft); else retry(); setDraft(null); }}>
               Search
             </button>
             {res.data && <DownloadButtons table={res.data} base={`gaia_dr4_cone_${d.sourceId}`} />}
@@ -76,14 +70,14 @@ export default function Field({ d }: { d: SourceData }) {
         }
       >
         {res.state === "loading" && <Loading label="Running cone search" slow={res.slow} />}
-        {res.state === "error" && <ErrorLine error={res.error!} onRetry={run} />}
-        {res.state === "done" && <div className="note">{nb.length} neighbours within {rUsed}′ (max 3000).</div>}
+        {res.state === "error" && <ErrorLine error={res.error!} onRetry={retry} />}
+        {res.state === "done" && <div className="note">{nb.length} neighbours within {radius}′ (max 3000).</div>}
       </Card>
 
       <Card title="Sky chart" hint="Survey image around the target with the Gaia DR4 neighbours from the cone search overlaid; the view is sized to the search radius. Hover a marker for its values, click it to select it and open it." className="span-6">
-        <Aladin ra={ra} dec={dec} label={String(gs?.designation ?? d.sourceId)} neighbours={stars} radiusArcmin={rUsed} fovArcmin={Math.max(1, 2.3 * rUsed)} />
+        <Aladin ra={ra} dec={dec} label={String(gs?.designation ?? d.sourceId)} neighbours={stars} radiusArcmin={radius} fovArcmin={Math.max(1, 2.3 * radius)} />
         <p className="note">
-          How to read: the teal ring (5″ radius) marks the target’s Gaia position; orange squares are Gaia DR4 neighbours within {rUsed}′ (dashed circle), the 12 brightest labelled with their G magnitude; pink circles, if any, share the target’s parallax and proper motion and are candidate companions. The background image was taken at a
+          How to read: the teal ring (5″ radius) marks the target’s Gaia position; orange squares are Gaia DR4 neighbours within {radius}′ (dashed circle), the 12 brightest labelled with their G magnitude; pink circles, if any, share the target’s parallax and proper motion and are candidate companions. The background image was taken at a
           different epoch than Gaia, so a high-proper-motion star can sit visibly off its ring. Image sources without a square lie outside the search radius, are fainter than Gaia’s limit, or are not resolved by Gaia.
         </p>
       </Card>
@@ -91,7 +85,7 @@ export default function Field({ d }: { d: SourceData }) {
       {res.state === "done" && (
         <>
           <Card title="Field map" hint="Offsets of the neighbours from the target on the sky (north up, east left); marker size scales with brightness (G). The dotted circle is the search radius." className="span-6">
-            <FieldMap rows={nb} ra={ra} dec={dec} target={gs!} radius={rUsed} />
+            <FieldMap rows={nb} ra={ra} dec={dec} target={gs!} radius={radius} />
           </Card>
           <Card title="Vector-point diagram" hint="Proper motions of the neighbours (μα* vs μδ). Stars moving together through space, such as wide binaries and cluster members, sit at the same point as the target; unrelated background stars crowd toward μ = 0." className="span-6">
             <VPD rows={nb} target={gs!} />

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useAnalysisValue } from "@/lib/client/analysisView";
 import { useEffect, useRef, useState } from "react";
 import { fmt, num } from "@/lib/astro";
 import type { Row } from "@/lib/types";
@@ -125,7 +126,7 @@ export default function Aladin({
   const selOverlay = useRef<any>(null);
   const byId = useRef(new Map<string, SkyStar>());
   const [ready, setReady] = useState(0);
-  const [survey, setSurvey] = useState(SURVEYS[0][0]);
+  const [survey, setSurvey] = useAnalysisValue("survey", SURVEYS[0][0], SURVEYS.map(([id]) => id));
   const [err, setErr] = useState<string | null>(null);
   const [hover, setHover] = useState<SkyStar | null>(null);
   const [sel, setSel] = useState<SkyStar | null>(null);

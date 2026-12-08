@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useAnalysisValue } from "@/lib/client/analysisView";
 import type { SourceData } from "@/lib/client/useSourceData";
 import { useBackground, type KinBg } from "@/lib/client/background";
 import { fmt, num, quantile } from "@/lib/astro";
@@ -44,7 +45,7 @@ function inputs(gs: Row | null, rvOverride: number | null) {
 
 export default function Kinematics({ d }: { d: SourceData }) {
   const gs = d.row("gaia_source");
-  const [rvText, setRvText] = useState("");
+  const [rvText, setRvText] = useAnalysisValue("rv", "", (v) => /^[+\d.eE-]{0,24}$/.test(v));
   const rvOverride = rvText.trim() !== "" && Number.isFinite(Number(rvText)) ? Number(rvText) : null;
   const inp = inputs(gs, rvOverride);
 

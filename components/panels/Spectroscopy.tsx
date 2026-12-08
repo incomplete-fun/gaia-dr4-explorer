@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useAnalysisValue } from "@/lib/client/analysisView";
+
+import { useMemo } from "react";
 import { tableStatus, type SourceData } from "@/lib/client/useSourceData";
 import { epochRv, rvsEpoch, rvsMean, RVS_WAVELENGTH, xpEpoch, xpMean } from "@/lib/products";
 import { fmt, gaiaTimeToDate, gaiaTimeToJyear, jyearToGaiaTime, num, obmtNsToGaiaTime, pm, rvModel, type OrbitElements, withUnit } from "@/lib/astro";
@@ -146,8 +148,9 @@ function RvCurve({ d, dl }: { d: SourceData; dl: Parameters<typeof epochRv>[0] }
   const p = palette();
   const rv = useMemo(() => epochRv(dl), [dl]);
   const orb = rvOrbit(d);
-  const [view, setView] = useState(orb ? "phase" : "time");
-  const [hideOut, setHideOut] = useState(false);
+  const [view, setView] = useAnalysisValue("rvView", orb ? "phase" : "time", orb ? ["phase", "time"] : ["time"]);
+  const [hide, setHide] = useAnalysisValue("hideFlagged", "0", ["0", "1"]);
+  const hideOut = hide === "1";
   if (!rv || !rv.t.length) return <div className="empty">The product contained no radial velocities.</div>;
   const idx = rv.t.map((_, i) => i).filter((i) => !hideOut || !rv.outlier[i]);
   const years = idx.map((i) => gaiaTimeToJyear(rv.t[i]));
@@ -256,7 +259,7 @@ function RvCurve({ d, dl }: { d: SourceData; dl: Parameters<typeof epochRv>[0] }
       <div className="controls" style={{ marginBottom: 6 }}>
         <Toggle options={orb ? [["phase", "Phase-folded on orbit"], ["time", "Time series"]] : [["time", "Time series"]]} value={view} onChange={setView} />
         <label>
-          <input type="checkbox" checked={hideOut} onChange={(e) => setHideOut(e.target.checked)} /> hide flagged epochs
+          <input type="checkbox" checked={hideOut} onChange={(e) => setHide(e.target.checked ? "1" : "0")} /> hide flagged epochs
         </label>
         <span>
           {rv.t.length} epochs{orb ? ` · K = ${orb.K.toFixed(2)} km/s, γ = ${orb.gamma.toFixed(2)} km/s, e = ${orb.el.e.toFixed(3)}, ω = ${(orb.el.omegaDeg ?? 0).toFixed(1)}°` : ""}
@@ -404,8 +407,8 @@ function RvsMean({ dl }: { dl: Parameters<typeof rvsMean>[0] }) {
 function RvsEpochView({ d, spectra }: { d: SourceData; spectra: ReturnType<typeof rvsEpoch> }) {
   const p = palette();
   const orb = rvOrbit(d);
-  const [view, setView] = useState("heat");
-  const [order, setOrder] = useState(orb ? "phase" : "time");
+  const [view, setView] = useAnalysisValue("rvsView", "heat", ["heat", "stack"]);
+  const [order, setOrder] = useAnalysisValue("rvsOrder", orb ? "phase" : "time", orb ? ["phase", "time"] : ["time"]);
   if (!spectra.length) return <div className="empty">Empty product.</div>;
   const wl = RVS_WAVELENGTH.slice(0, spectra[0].flux.length);
   const keyed = spectra.map((s) => ({ ...s, key: order === "phase" && orb ? ((((s.t - orb.el.tPeri) / orb.el.period) % 1) + 1) % 1 : gaiaTimeToJyear(s.t) }));
@@ -527,7 +530,7 @@ function RvsEpochView({ d, spectra }: { d: SourceData; spectra: ReturnType<typeo
 function XpCoefficients({ dl, xs }: { dl: Parameters<typeof xpMean>[0]; xs: Row | null }) {
   const p = palette();
   const x = useMemo(() => xpMean(dl), [dl]);
-  const [scale, setScale] = useState("log");
+  const [scale, setScale] = useAnalysisValue("xpScale", "log", ["log", "lin"]);
   if (!x) return <div className="empty">Empty product.</div>;
   const series = (k: "bp" | "rp", color: string, sym: string) => {
     const c = x[k].coef;
@@ -639,8 +642,8 @@ function resampleRows(rows: Array<{ x: (number | null)[]; y: (number | null)[] }
 function XpEpochView({ dl }: { dl: Parameters<typeof xpEpoch>[0] }) {
   const p = palette();
   const ep = useMemo(() => xpEpoch(dl), [dl]);
-  const [band, setBand] = useState<"bp" | "rp">("rp");
-  const [view, setView] = useState("lines");
+  const [band, setBand] = useAnalysisValue("xpBand", "rp", ["bp", "rp"]);
+  const [view, setView] = useAnalysisValue("xpView", "lines", ["lines", "heat"]);
   if (!ep.length) return <div className="empty">Empty product.</div>;
   const use = ep.filter((e) => (band === "bp" ? e.bpFlux.length : e.rpFlux.length));
   const pw = (e: (typeof ep)[number]) => (band === "bp" ? e.bpPw : e.rpPw);

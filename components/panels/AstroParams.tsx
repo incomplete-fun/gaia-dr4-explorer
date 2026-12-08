@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useAnalysisValue } from "@/lib/client/analysisView";
+
+import { useMemo } from "react";
 import { tableStatus, type SourceData } from "@/lib/client/useSourceData";
 import { mcmcSamples } from "@/lib/products";
 import { fmt, num, quantile, withUnit } from "@/lib/astro";
@@ -259,8 +261,8 @@ const MCMC_PARAMS: Array<[string, string]> = [
 
 function McmcView({ samples }: { samples: Record<string, number[]> | null }) {
   const p = palette();
-  const [x, setX] = useState("teff");
-  const [y, setY] = useState("logg");
+  const [x, setX] = useAnalysisValue("mcmcX", "teff", MCMC_PARAMS.map(([k]) => k));
+  const [y, setY] = useAnalysisValue("mcmcY", "logg", MCMC_PARAMS.map(([k]) => k));
   if (!samples) return <div className="empty">Empty product.</div>;
   const avail = MCMC_PARAMS.filter(([k]) => samples[k]?.length);
   return (

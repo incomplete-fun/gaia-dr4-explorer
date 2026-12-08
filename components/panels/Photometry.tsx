@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useAnalysisValue } from "@/lib/client/analysisView";
 import type { SourceData } from "@/lib/client/useSourceData";
 import { epochPhotometry, type EpochPhot } from "@/lib/products";
 import { fmt, fourierFit, freqGrid, gaiaTimeToDate, gaiaTimeToJyear, lombScargle, num, withUnit } from "@/lib/astro";
@@ -175,9 +176,10 @@ const VARI_TABLES = [
 function LightCurves({ d, ep }: { d: SourceData; ep: EpochPhot | null }) {
   const p = palette();
   const color: Record<Band, string> = { G: p.g, BP: p.bp, RP: p.rp };
-  const [showRej, setShowRej] = useState(false);
-  const [unit, setUnit] = useState("mag");
-  const [view, setView] = useState("time");
+  const [rejected, setRejected] = useAnalysisValue("rejected", "0", ["0", "1"]);
+  const showRej = rejected === "1";
+  const [unit, setUnit] = useAnalysisValue("unit", "mag", ["mag", "flux"]);
+  const [view, setView] = useAnalysisValue("light", "time", ["time", "fold", "cmd"]);
   const periods = catalogPeriods(d);
 
   if (!ep || !BANDS.some((b) => ep[b].t.length)) return <div className="empty">The epoch photometry product contained no measurements.</div>;
@@ -237,7 +239,7 @@ function LightCurves({ d, ep }: { d: SourceData; ep: EpochPhot | null }) {
           <>
             <Toggle options={[["mag", "Magnitude"], ["flux", "Flux"]]} value={unit} onChange={setUnit} />
             <label>
-              <input type="checkbox" checked={showRej} onChange={(e) => setShowRej(e.target.checked)} /> show rejected
+              <input type="checkbox" checked={showRej} onChange={(e) => setRejected(e.target.checked ? "1" : "0")} /> show rejected
             </label>
           </>
         )}
@@ -279,10 +281,13 @@ function LightCurves({ d, ep }: { d: SourceData; ep: EpochPhot | null }) {
 function FoldView({ ep, periods }: { ep: EpochPhot; periods: Array<{ label: string; period: number }> }) {
   const p = palette();
   const color: Record<Band, string> = { G: p.g, BP: p.bp, RP: p.rp };
-  const [band, setBand] = useState<Band>("G");
-  const [fmax, setFmax] = useState(2);
-  const [nh, setNh] = useState(3);
-  const [manual, setManual] = useState<string>("");
+  const [selectedBand, setBand] = useAnalysisValue("band", "G", BANDS);
+  const band = selectedBand as Band;
+  const [freq, setFreq] = useAnalysisValue("fmax", "2", (v) => Number(v) >= 0.05 && Number(v) <= 50);
+  const fmax = Number(freq);
+  const [harmonics, setHarmonics] = useAnalysisValue("harmonics", "3", (v) => /^[1-8]$/.test(v));
+  const nh = Number(harmonics);
+  const [manual, setManual] = useAnalysisValue("period", "", (v) => /^[+\d.eE-]{0,32}$/.test(v));
 
   const s = ep[band];
   const { t, y, dy } = useMemo(() => {
@@ -310,8 +315,10 @@ function FoldView({ ep, periods }: { ep: EpochPhot; periods: Array<{ label: stri
   }, [t, y, dy, fmax]);
 
   const options = [...(pg ? [{ label: "Periodogram peak", period: 1 / pg.best }] : []), ...periods];
-  const [choice, setChoice] = useState(0);
-  const period = manual && Number(manual) > 0 ? Number(manual) : options[Math.min(choice, options.length - 1)]?.period;
+  const [choice, setChoice] = useAnalysisValue("periodSource", "Periodogram peak");
+  const selected = options.find((o) => o.label === choice) ?? options[0];
+  const override = num(manual);
+  const period = override != null && override > 0 && Number.isFinite(1 / override) ? override : selected?.period;
 
   const folded = useMemo(() => {
     if (!period) return null;
@@ -323,7 +330,10 @@ function FoldView({ ep, periods }: { ep: EpochPhot; periods: Array<{ label: stri
     return { ph, mx, my, fit };
   }, [t, y, dy, period, nh]);
 
-  if (!pg) return <div className="empty">Too few points for a periodogram.</div>;
+  const bandControl = <label>Band <select value={band} onChange={(e) => setBand(e.target.value)}>
+    {BANDS.map((b) => <option key={b}>{b}</option>)}
+  </select></label>;
+  if (!pg) return <><div className="controls">{bandControl}</div><div className="empty">Too few {band} points for a periodogram.</div></>;
   const pgMarks = periodogramMarks(pg.freqs, pg.best);
   const t0 = Math.min(...t);
   const fitMy = folded?.fit ? folded.my : [];
@@ -343,23 +353,16 @@ function FoldView({ ep, periods }: { ep: EpochPhot; periods: Array<{ label: stri
   return (
     <div className="grid">
       <div className="span-12 controls">
-        <label>
-          Band
-          <select value={band} onChange={(e) => setBand(e.target.value as Band)}>
-            {BANDS.map((b) => (
-              <option key={b}>{b}</option>
-            ))}
-          </select>
-        </label>
+        {bandControl}
         <label>
           f<sub>max</sub> [1/d]
-          <input type="number" min={0.05} max={50} step={0.5} value={fmax} onChange={(e) => setFmax(Math.max(0.05, Number(e.target.value) || 2))} style={{ width: 70 }} />
+          <input type="number" min={0.05} max={50} step={0.5} value={fmax} onChange={(e) => setFreq(String(Math.min(50, Math.max(0.05, Number(e.target.value) || 2))))} style={{ width: 70 }} />
         </label>
         <label>
           Period
-          <select value={choice} onChange={(e) => (setChoice(Number(e.target.value)), setManual(""))}>
-            {options.map((o, i) => (
-              <option key={i} value={i}>
+          <select value={selected?.label ?? choice} onChange={(e) => { setChoice(e.target.value); setManual(""); }}>
+            {options.map((o) => (
+              <option key={o.label} value={o.label}>
                 {o.label}: {o.period.toPrecision(6)} d
               </option>
             ))}
@@ -371,7 +374,7 @@ function FoldView({ ep, periods }: { ep: EpochPhot; periods: Array<{ label: stri
         </label>
         <label>
           Harmonics
-          <input type="number" min={1} max={8} value={nh} onChange={(e) => setNh(Math.min(8, Math.max(1, Number(e.target.value) || 1)))} style={{ width: 50 }} />
+          <input type="number" min={1} max={8} value={nh} onChange={(e) => setHarmonics(String(Math.min(8, Math.max(1, Math.round(Number(e.target.value)) || 1))))} style={{ width: 50 }} />
         </label>
       </div>
       <div className="span-6">
