@@ -27,6 +27,8 @@ Select **Compare releases** beside a DR3 counterpart for the paired measurements
 
 **Find stars by properties** searches a sky region with archive-side magnitude, parallax, variability and product filters. Choose an editable example, inspect its ADQL, and select points on the apparent colour–magnitude diagram to open the matching sources.
 
+The **Exoplanet candidates** browser filters the published candidate catalogue by detection method and period. Open a candidate to inspect transit visits, orbital measurements or companion masses.
+
 Open **Compare DR4 sources** on the home page to paste up to eight IDs, or pin neighbours in the
 Field tab and compare them with the target. The comparison URL preserves the source order.
 
