@@ -28,3 +28,16 @@ test("spectral shortlist searches exactly the target cell and supports missing c
   assert.match(q,/random_index/);
   assert.throws(()=>twinSampleQuery(new URLSearchParams({id:String(id),colour:"bad"})));
 });
+
+test("leaving a sky search cancels detail batches still waiting to run",async()=>{
+  const controller=new AbortController();
+  let inFlight=0;
+  const sample={columns,rows:Array.from({length:400},(_,i)=>[String(i+1)])};
+  async function query(p:Record<string,string>) {
+    if (p.preset==="dust-sample") return sample;
+    if (++inFlight===3) controller.abort();
+    return {columns,rows:[]};
+  }
+  await assert.rejects(skySampleQuery({preset:"dust"},controller.signal,query),{name:"AbortError"});
+  assert.equal(inFlight,3);
+});

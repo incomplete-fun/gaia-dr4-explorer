@@ -19,7 +19,7 @@ export async function skySampleQuery(params: Record<string,string>, signal?: Abo
   const jobs:Promise<TableResult>[] = [];
   for (let i=0; i<rows.length; i+=80) {
     const ids = rows.slice(i,i+80).map(r=>String(r[index])).join(",");
-    jobs.push(limit(()=>{
+    jobs.push(limit(async ()=>{
       signal?.throwIfAborted();
       return query({preset:detailPreset,ids},signal);
     }));
