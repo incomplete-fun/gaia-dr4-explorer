@@ -45,6 +45,7 @@ function buildQuery(sp: URLSearchParams): { adql: string; key: string } {
       return { adql, key: `tap:${CACHE_VERSION}:${preset}:${createHash("sha256").update(adql).digest("hex")}` };
     } catch (e) { throw new UpstreamError((e as Error).message, 400); }
   }
+  if (preset === "microlensing") return {adql:"SELECT * FROM gaiadr4.vari_microlensing ORDER BY source_id",key:`tap:${CACHE_VERSION}:microlensing`};
   if (preset === "black-holes") return {adql:"SELECT * FROM gaiadr4.bh_two_body_orbit ORDER BY gaia_black_hole_candidate_id",key:`tap:${CACHE_VERSION}:black-holes`};
   if (preset === "table") {
     const table = sp.get("table") ?? "";

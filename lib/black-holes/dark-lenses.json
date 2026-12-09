@@ -1,0 +1,226 @@
+[
+  {
+    "source": "4117363771228134400",
+    "event": "GaiaDR4-ULENS-0148",
+    "name": "Tartarysia",
+    "median": 10.26,
+    "minus": 4.32,
+    "plus": 4.4
+  },
+  {
+    "source": "4048864055145726976",
+    "event": "GaiaDR4-ULENS-0371",
+    "name": "Yamisia",
+    "median": 6.45,
+    "minus": 2.16,
+    "plus": 2.16
+  },
+  {
+    "source": "4511290951726598656",
+    "event": "GaiaDR4-ULENS-0826",
+    "name": "Izanamisia",
+    "median": 5.81,
+    "minus": 2.71,
+    "plus": 11.18
+  },
+  {
+    "source": "4061907492762646912",
+    "event": "GaiaDR4-ULENS-0760",
+    "name": "Oyasia",
+    "median": 4.94,
+    "minus": 2.76,
+    "plus": 3.08
+  },
+  {
+    "source": "5864390372320262144",
+    "event": "GaiaDR4-ULENS-0559",
+    "name": "Erebysia",
+    "median": 4.36,
+    "minus": 1.33,
+    "plus": 2.62
+  },
+  {
+    "source": "5866151549352731648",
+    "event": "GaiaDR4-ULENS-0664",
+    "name": "Ereshkysia",
+    "median": 4.04,
+    "minus": 1.84,
+    "plus": 1.89
+  },
+  {
+    "source": "5961538886031060480",
+    "event": "GaiaDR4-ULENS-1052",
+    "name": "Hadysia",
+    "median": 4.03,
+    "minus": 2.41,
+    "plus": 2.81
+  },
+  {
+    "source": "4258874624245218304",
+    "event": "GaiaDR4-ULENS-0866",
+    "name": "Donnisia",
+    "median": 3.44,
+    "minus": 0.99,
+    "plus": 2.11
+  },
+  {
+    "source": "1863548552693642496",
+    "event": "GaiaDR4-ULENS-0263",
+    "name": "Arawnisia",
+    "median": 3.43,
+    "minus": 0.74,
+    "plus": 0.74
+  },
+  {
+    "source": "6727552728557265536",
+    "event": "GaiaDR4-ULENS-0961",
+    "name": "Osirysia",
+    "median": 3.43,
+    "minus": 1.58,
+    "plus": 1.61
+  },
+  {
+    "source": "4274948109837878528",
+    "event": "GaiaDR4-ULENS-0851",
+    "name": "Tuonysia",
+    "median": 3.23,
+    "minus": 1.82,
+    "plus": 2.08
+  },
+  {
+    "source": "4055680099471023616",
+    "event": "GaiaDR4-ULENS-0323",
+    "name": "Velysia",
+    "median": 2.75,
+    "minus": 1.02,
+    "plus": 3.23
+  },
+  {
+    "source": "4102914637914720128",
+    "event": "GaiaDR4-ULENS-0352",
+    "name": "Itzpapalosia",
+    "median": 2.73,
+    "minus": 0.87,
+    "plus": 0.86
+  },
+  {
+    "source": "4090441747947769856",
+    "event": "GaiaDR4-ULENS-0759",
+    "name": "Balorysia",
+    "median": 2.72,
+    "minus": 0.24,
+    "plus": 0.24
+  },
+  {
+    "source": "5958235373313851904",
+    "event": "GaiaDR4-ULENS-0356",
+    "name": "Nyxia",
+    "median": 2.57,
+    "minus": 0.6,
+    "plus": 0.59
+  },
+  {
+    "source": "5963748840026276224",
+    "event": "GaiaDR4-ULENS-0193",
+    "name": "Niflysia",
+    "median": 2.52,
+    "minus": 1.0,
+    "plus": 3.43
+  },
+  {
+    "source": "4041207399653837312",
+    "event": "GaiaDR4-ULENS-0098",
+    "name": "Moirysia",
+    "median": 2.37,
+    "minus": 0.3,
+    "plus": 0.3
+  },
+  {
+    "source": "1827309783335831296",
+    "event": "GaiaDR4-ULENS-0418",
+    "name": "Manalysia",
+    "median": 2.11,
+    "minus": 0.65,
+    "plus": 0.65
+  },
+  {
+    "source": "4060352787652332544",
+    "event": "GaiaDR4-ULENS-0981",
+    "name": "Amokysia",
+    "median": 1.94,
+    "minus": 1.05,
+    "plus": 2.69
+  },
+  {
+    "source": "4056592213195572736",
+    "event": "GaiaDR4-ULENS-0555",
+    "name": "Asphodelysia",
+    "median": 1.9,
+    "minus": 0.54,
+    "plus": 1.08
+  },
+  {
+    "source": "5968055622725412736",
+    "event": "GaiaDR4-ULENS-0648",
+    "name": "Acherysia",
+    "median": 1.77,
+    "minus": 0.78,
+    "plus": 0.8
+  },
+  {
+    "source": "5877397384329104896",
+    "event": "GaiaDR4-ULENS-0858",
+    "name": "Lethysia",
+    "median": 1.75,
+    "minus": 0.82,
+    "plus": 1.44
+  },
+  {
+    "source": "5960669348421847040",
+    "event": "GaiaDR4-ULENS-0195",
+    "name": "Zmorysia",
+    "median": 1.71,
+    "minus": 0.7,
+    "plus": 1.1
+  },
+  {
+    "source": "5254312773454650880",
+    "event": "GaiaDR4-ULENS-0521",
+    "name": "Anubysia",
+    "median": 1.56,
+    "minus": 0.51,
+    "plus": 1.19
+  },
+  {
+    "source": "4089281071809783424",
+    "event": "GaiaDR4-ULENS-0369",
+    "name": "Hecatysia",
+    "median": 1.5,
+    "minus": 0.35,
+    "plus": 0.34
+  },
+  {
+    "source": "449125318559730176",
+    "event": "GaiaDR4-ULENS-0804",
+    "name": "Thanatysia",
+    "median": 1.5,
+    "minus": 0.74,
+    "plus": 1.51
+  },
+  {
+    "source": "5980637059406474624",
+    "event": "GaiaDR4-ULENS-0546",
+    "name": "Moranysia",
+    "median": 1.46,
+    "minus": 0.9,
+    "plus": 1.09
+  },
+  {
+    "source": "6733269879761239168",
+    "event": "GaiaDR4-ULENS-0665",
+    "name": "Duatysia",
+    "median": 1.4,
+    "minus": 0.37,
+    "plus": 0.37
+  }
+]

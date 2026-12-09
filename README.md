@@ -110,6 +110,14 @@ stretch. The original FITS download retains the detector pixels and background H
 The Discover residual-image example finds targets with diffuse-light products. On Field, load the 102 × 102 residual map and overlay SEAPipe detections. Flux pixels come from the ESA bulk product `Source_environment/ResidualImage`. The index is rebuilt by `scripts/build-cdn-index.py`.
 [Gaia image documentation](https://gea.esac.esa.int/archive/documentation/GDR4/Data_processing/chap_sifcf/sec_sifcf-val/ssec_sifcf-val-image.html)
 
+## Dormant black holes
+
+Open **Dormant black holes** from the home page. The published catalogue includes dedicated orbital solutions and the Gaia team's confidence and rejection fields. The binary search and acceleration watchlist query one level-4 nested HEALPix cell at a time. Catalogue IDs remain exact when opening a source or saving an observing list.
+
+Open a candidate's **Binarity / NSS** tab to change the assumed mass and light fraction, compare an ordinary star or unresolved pair with the photometry and spectrum, test radial velocities against a sky orbit, omit transits or seasons, or plan a discriminating velocity measurement. The orbit stress test searches locally around the published period with eccentricity and periastron epoch held fixed.
+
+The blind recovery challenge uses the published binary benchmark. The injection experiment simulates circular orbits at measured radial-velocity epochs. The microlensing browser covers the complete DR4 event table and highlights the 28 remnant candidates in [ESA Table 15.7](https://gea.esac.esa.int/archive/documentation/GDR4/Data_analysis/chap_cu7var/sec_cu7var_ml/ssec_cu7var_ml_qa.html#tab:cu7var_ml_compact_lens_candidates). To reproduce the bundled names and posterior mass intervals, save that page locally and run `python3 scripts/build-dark-lenses.py PAGE.html > lib/black-holes/dark-lenses.json`.
+
 ## Run locally
 
 Requires Node.js ≥ 22.
