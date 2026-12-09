@@ -9,6 +9,7 @@ import { rowsAsObjects, type Row } from "@/lib/types";
 import { useTapResult } from "@/lib/client/useTapResult";
 import { Card, Gate } from "../ui";
 import { Product } from "./Product";
+import { BinaryLens } from "./BinaryLens";
 import Plot from "../Plot";
 
 const documentation =
@@ -81,6 +82,7 @@ function LensDetail({ row }: { row: Row }) {
       <p>
         <Link href={"/source/" + id + "#photometry"}>Open background source {id}</Link>
       </p>
+      <BinaryLens event={row} />
       {known && (
         <p>
           Published posterior lens mass {known.median} (−{known.minus}, +{known.plus}) M☉, 16th–84th percentiles.{" "}

@@ -66,5 +66,6 @@ export function leastSquares(start: number[], residual: (x: number[]) => number[
     inv = l && invert(l.mat);
   const errors =
     inv && l ? inv.map((v, i) => (v[i] > 0 && v[i] < 1e9 ? Math.sqrt(v[i]) / l.scale[i] : null)) : null;
-  return { x, chi, errors, converged };
+  const covariance = inv && l ? inv.map((row, i) => row.map((v, j) => v / (l.scale[i] * l.scale[j]))) : null;
+  return { x, chi, errors, covariance, converged };
 }
