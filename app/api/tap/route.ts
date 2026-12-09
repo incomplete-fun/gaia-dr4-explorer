@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { imageQuery } from "@/lib/crowded-images";
 import { discoveryQuery } from "@/lib/discover";
 import { planetQuery } from "@/lib/planets";
+import { binarySample,orbitBatch } from "@/lib/black-holes/search";
 import { asteroidQuery } from "@/lib/asteroids";
 import { dustQuery } from "@/lib/dust";
 import { availabilityQuery } from "@/lib/observing-lists";
@@ -32,7 +33,7 @@ function num(v: string | null, lo: number, hi: number): number | null {
 /** Build ADQL from a fixed preset (the client can never send raw ADQL) plus its cache key. */
 function buildQuery(sp: URLSearchParams): { adql: string; key: string } {
   const preset = sp.get("preset");
-  const catalogueQuery = { discover: discoveryQuery, images: imageQuery, planets: planetQuery,
+  const catalogueQuery = { "bh-sample":binarySample, "bh-orbits":orbitBatch, discover: discoveryQuery, images: imageQuery, planets: planetQuery,
     availability: availabilityQuery, "dust-sample": dustQuery, "twins-sample": twinSampleQuery, "image-sample": (p:URLSearchParams)=>discoveryQuery(p,true),
     "dust-values": sampleDetailsQuery, "xp-available": sampleDetailsQuery, "image-available": sampleDetailsQuery,
     asteroids: asteroidQuery, "asteroid-track": asteroidQuery, "asteroid-spectrum": asteroidQuery };

@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { BlackHoleCatalogue } from "@/components/black-holes/Catalogue";
 
-export default function BlackHolesPage() {
+import { BinarySearch } from "@/components/black-holes/Search";
+
+export default async function BlackHolesPage({searchParams}:{searchParams:Promise<{view?:string}>}) {
+  const view=(await searchParams).view;
   return <><header className="topbar"><Link className="brand" href="/">Gaia DR4 <span>Explorer</span></Link></header>
     <main className="page"><h1>Dormant black holes</h1>
-      <BlackHoleCatalogue />
+      <nav className="controls"><Link href="/black-holes">Explore published systems</Link><Link href="/black-holes?view=search">Find new candidates</Link></nav>
+      {view==="search" ? <BinarySearch/> : <BlackHoleCatalogue/>}
     </main></>;
 }
