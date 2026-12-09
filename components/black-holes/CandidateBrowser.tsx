@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { fmt } from "@/lib/astro";
 import candidates from "@/lib/black-holes/candidates.json";
 import limits from "@/lib/black-holes/light-limits.json";
+import { Ranking, rankById } from "./Ranking";
 import { SaveTargets } from "../ObservingLists";
 import { assessment, assessmentPaper, groundRVs } from "@/lib/black-holes/followup";
 
@@ -32,6 +33,12 @@ function selectRows<T extends Candidate>(rows: T[], query: string, order: string
   );
   if (order === "mass") matches.sort((a, b) => (b.m2_lower ?? -1) - (a.m2_lower ?? -1));
   if (order === "period") matches.sort((a, b) => a.period - b.period);
+  if (order === "priority")
+    matches.sort(
+      (a, b) =>
+        (rankById.get(b.source_id)?.score ?? -1) - (rankById.get(a.source_id)?.score ?? -1) ||
+        (rankById.get(b.source_id)?.lower ?? 0) - (rankById.get(a.source_id)?.lower ?? 0),
+    );
   return matches;
 }
 
@@ -97,6 +104,7 @@ function CandidateTable<T extends Candidate>({
                   </th>
                 ))}
                 <th scope="col">Cool-star light in RVS</th>
+                <th scope="col">Follow-up checks passed</th>
               </tr>
             </thead>
             <tbody>
@@ -104,6 +112,11 @@ function CandidateTable<T extends Candidate>({
                 <tr key={r.source_id}>
                   {cells(r)}
                   <LightSummary id={r.source_id} />
+                  <td>
+                    {rankById.get(r.source_id)?.score != null
+                      ? rankById.get(r.source_id)!.score + " / 5"
+                      : "Unranked"}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -127,6 +140,7 @@ export function CandidateBrowser() {
         <a href="#sky">Sky-orbit leads ({candidates.sky.length})</a>
         <Link href="/black-holes?view=search">Search another sky region</Link>
       </nav>
+      <Ranking />
       <div className="controls">
         <label>
           Candidate or source ID{" "}
@@ -141,6 +155,7 @@ export function CandidateBrowser() {
           Sort by{" "}
           <select value={order} onChange={(e) => setOrder(e.target.value)}>
             <option value="catalogue">Catalogue order</option>
+            <option value="priority">Follow-up priority</option>
             <option value="mass">Highest lower mass first</option>
             <option value="period">Shortest period first</option>
           </select>
