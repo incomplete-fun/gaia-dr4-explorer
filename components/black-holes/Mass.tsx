@@ -8,6 +8,7 @@ import type { Row } from "@/lib/types";
 import { Card } from "../ui";
 import Plot from "../Plot";
 import { StellarLight } from "./StellarLight";
+import { ExternalRV } from "./ExternalRV";
 import { VelocityChart } from "./Velocities";
 import { Gate } from "../ui";
 import { skyOrbit } from "@/lib/black-holes/velocity";
@@ -50,6 +51,7 @@ export function MassExplorer({ d }: { d: SourceData }) {
         </label>
         <MassControls key={chosen.key + ":" + prior} row={chosen.r} prior={prior} />
       </Card>
+      <ExternalRV key={chosen.key + d.sourceId} id={d.sourceId} row={chosen.r} />
       <Planner
         key={chosen.key}
         row={chosen.r}

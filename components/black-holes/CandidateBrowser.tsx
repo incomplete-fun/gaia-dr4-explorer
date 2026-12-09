@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { fmt } from "@/lib/astro";
 import candidates from "@/lib/black-holes/candidates.json";
 import { SaveTargets } from "../ObservingLists";
+import { assessment, assessmentPaper, groundRVs } from "@/lib/black-holes/followup";
 
 const docs = "https://gea.esac.esa.int/archive/documentation/GDR4/Gaia_archive/chap_datamodel/";
 const bhDocs = docs + "sec_dm_performance_verification/ssec_dm_bh_two_body_orbit.html";
@@ -141,6 +142,7 @@ export function CandidateBrowser() {
           "Companion mass (M☉)",
           "Mass range (M☉)",
           "Gaia notes",
+          "Velocity evidence",
         ]}
         cells={(r) => (
           <>
@@ -162,6 +164,7 @@ export function CandidateBrowser() {
                   : fmt(r.m2_lower) + "–" + fmt(r.m2_upper)}
             </td>
             <td>{r.notes ?? "—"}</td>
+            <td><a href={assessmentPaper}>{assessment(r.source_id)}</a><br />{groundRVs(r.source_id).length} verification epochs</td>
           </>
         )}
       />
@@ -186,6 +189,7 @@ export function CandidateBrowser() {
           "Lower companion mass (M☉)",
           "Orbit significance",
           "Usable velocities",
+          "Velocity evidence",
         ]}
         cells={(r) => (
           <>
@@ -203,6 +207,7 @@ export function CandidateBrowser() {
                 {r.rv_n_good_obs_primary} velocities
               </Link>
             </td>
+            <td>{groundRVs(r.source_id).length} verification epochs in Table 2</td>
           </>
         )}
       />
