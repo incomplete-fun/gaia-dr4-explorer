@@ -122,11 +122,11 @@ The candidate page ranks follow-up targets using five checks on standard binary 
 
 **Search for an inner black-hole pair** compares a Keplerian outer orbit with a grid of stable Newtonian triples at the measured velocities. Check the held-out observations, detectable configurations, observing dates and required precision for the assumed component masses. In **Microlensing**, select an event and expand **Compare one lens with a binary lens**. Fit the Gaia flux and along-scan positions together, optionally adding an IRSA ZTF r-band object or a ground-based flux CSV. Each light curve has an independent blend fit. Component mass ranges require a preferred binary geometry and measurements of the angular Einstein radius and annual parallax. Light from unrelated stars can contribute to the fitted blend. [Microlensing explorer](https://gaia-dr4-explorer.vercel.app/black-holes?view=lensing)
 
-To reproduce the snapshots, run these commands from the repository root with the project’s Node 24 environment. Save the two linked arXiv HTML versions as `gaia.html` and `followup.html` in a temporary directory and supply their paths to the Python script.
+To reproduce the snapshots, run these commands from the repository root with the project’s Node 24 environment. Download the two linked arXiv HTML versions as `gaia.html` and `followup.html`. Save the authors’ Gaia BH1 precision measurements as `bh1.csv`. These 115 velocities include 40 ESPRESSO epochs and were used in the dedicated DR4 BH1 orbit. [Pinned BH1 velocity CSV](https://raw.githubusercontent.com/pranav-nagarajan/Gaia-BH1-Precision-RVs/c8a0b0efc292254eab204489bb7cd978632062b9/all_data.csv)
 
 ```sh
 node --import tsx scripts/build-black-hole-candidates.ts
-uv run --no-project python scripts/build-bh-followup.py /path/to/gaia.html /path/to/followup.html
+uv run --no-project python scripts/build-bh-followup.py /path/to/gaia.html /path/to/followup.html /path/to/bh1.csv
 node --import tsx scripts/build-bh-light.ts
 node --import tsx scripts/build-bh-ranking.ts
 ```

@@ -1,6 +1,7 @@
 """Extract Table 2 of arXiv:2612.04279v1 and the orbit assessments in 2612.09953v1.
-Usage: python3 scripts/build-bh-followup.py gaia.html followup.html
+Usage: python3 scripts/build-bh-followup.py gaia.html followup.html bh1.csv
 """
+import csv
 import html
 import json
 import re
@@ -16,7 +17,7 @@ def table(page, number):
                for td in re.findall(r"<td\b[^>]*>(.*?)</td>", tr, re.S)]
 
 
-gaia, follow = [Path(name).read_text() for name in sys.argv[1:]]
+gaia, follow = [Path(name).read_text() for name in sys.argv[1:3]]
 names = {n: sid for n, sid in re.findall(r"(\d+) = (\d{16,19})", gaia)}
 for row in table(gaia, 1):
     if len(row) >= 2 and row[0].startswith("BH"):
@@ -40,4 +41,10 @@ for row in table(follow, 2):
     assessments[row[1]] = label
 if len(assessments) != 29 or len(velocities) != 15 or sum(map(len, velocities.values())) != 90:
     raise ValueError("Unexpected source tables")
-Path("lib/black-holes/followup.json").write_text(json.dumps(dict(velocities=velocities, assessments=assessments), indent=2) + "\n")
+with Path(sys.argv[3]).open() as stream:
+    bh1 = [[float(r["HJD"]), float(r["RV"]), float(r["RV Error"]), r["Instrument"]]
+           for r in csv.DictReader(stream)]
+if len(bh1) != 115 or sum(r[3] == "ESPRESSO" for r in bh1) != 40:
+    raise ValueError("Unexpected BH1 precision-velocity table")
+Path("lib/black-holes/followup.json").write_text(
+    json.dumps(dict(velocities=velocities, assessments=assessments, bh1=bh1), indent=2) + "\n")

@@ -11,5 +11,9 @@ test("an independent epoch cannot set the velocity zero point or choose an ambig
   assert.equal(externalFit([b], row), null);
   assert.equal(externalFit([b], { ...row, center_of_mass_velocity: 2 })?.residual[0], 68);
   assert.ok(groundRVs("4144158418573343744").every((p) => p.use.includes("dedicated")));
+  const bh1 = groundRVs("4373465352415301632");
+  assert.equal(bh1.length, 115);
+  assert.equal(bh1.filter((p) => p.instrument === "ESPRESSO").length, 40);
+  assert.ok(bh1.every((p) => p.time > 4500 && p.time < 5500 && p.error > 0));
   assert.throws(() => readGroundCSV("bjd_tcb,rv_kms,error_kms,instrument,use\n2458000,1,0,Keck,held-out"));
 });

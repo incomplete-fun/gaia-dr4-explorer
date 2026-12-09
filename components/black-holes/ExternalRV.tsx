@@ -3,6 +3,8 @@ import { useState } from "react";
 import { fmt, rvModel } from "@/lib/astro";
 import {
   groundRVs,
+  bh1Release,
+  bh1Source,
   readGroundCSV,
   externalFit,
   assessment,
@@ -32,8 +34,13 @@ export function ExternalRV({ id, row }: { id: string; row: Row }) {
         <a href={assessmentPaper}>Orbit assessment</a>
       </p>
       <p>
-        {groundRVs(id).length} ground-based measurements in <a href={rvPaper}>Gaia verification Table 2</a>.
-        Heliocentric dates are approximate on the Gaia barycentric time scale.
+        {groundRVs(id).length} ground-based measurements in{" "}
+        {id === bh1Source ? (
+          <a href={bh1Release}>the Gaia BH1 precision-RV release</a>
+        ) : (
+          <a href={rvPaper}>Gaia verification Table 2</a>
+        )}
+        . Heliocentric dates are approximate on the Gaia barycentric time scale.
       </p>
       <label>
         Load additional RVs{" "}

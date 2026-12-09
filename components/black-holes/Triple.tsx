@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { SourceData } from "@/lib/client/useSourceData";
 import { useFitWorker } from "@/lib/client/useFitWorker";
-import { groundRVs, readGroundCSV, type GroundRV } from "@/lib/black-holes/followup";
+import { bh1Release, bh1Source, groundRVs, readGroundCSV, type GroundRV } from "@/lib/black-holes/followup";
 import { fmt, num, jyearToGaiaTime } from "@/lib/astro";
 import { epochRv } from "@/lib/products";
 import type { Row } from "@/lib/types";
@@ -44,6 +44,12 @@ export function Triple({ d, row, m1, mass }: { d: SourceData; row: Row; m1: numb
       </p>
       <p>
         {points.length} usable velocities.{" "}
+        {d.sourceId === bh1Source && (
+          <>
+            Includes 115 published ground velocities, 40 from ESPRESSO. <a href={bh1Release}>Measurement table</a>
+            .{" "}
+          </>
+        )}{" "}
         <label>
           Add precision RVs{" "}
           <input

@@ -3,11 +3,25 @@ import { jyearToGaiaTime, num, rvModel } from "../astro";
 import type { Row } from "../types";
 import { skyOrbit } from "./velocity";
 
+export const bh1Source = "4373465352415301632";
+export const bh1Release =
+  "https://github.com/pranav-nagarajan/Gaia-BH1-Precision-RVs/blob/c8a0b0efc292254eab204489bb7cd978632062b9/all_data.csv";
 export const rvPaper = "https://arxiv.org/html/2612.04279v1#A4.T2";
 export const assessmentPaper = "https://arxiv.org/html/2612.09953v1#S2.T2";
 export const assessment = (id: string) => (data.assessments as Record<string, string>)[id];
 export type GroundRV = { time: number; rv: number; error: number; instrument: string; use: string };
 export function groundRVs(id: string): GroundRV[] {
+  if (id === bh1Source)
+    return data.bh1.map(([date, v, error, instrument]) => {
+      const hjd = Number(date);
+      return {
+        time: hjd - 2455197.5 + 69.184 / 86400 + 1.550519768e-8 * (hjd - 2443144.5),
+        rv: Number(v),
+        error: Number(error),
+        instrument: String(instrument),
+        use: "Used in dedicated Gaia fit",
+      };
+    });
   const entries = (data.velocities as Record<string, (string | number)[][]>)[id] ?? [];
   // Gaia Collaboration section 2.4 includes the Table 2 epochs in its dedicated BH15 and BH17 orbits.
   const use = ["4144158418573343744", "4306674419080509312"].includes(id)
