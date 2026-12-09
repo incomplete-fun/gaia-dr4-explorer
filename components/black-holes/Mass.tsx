@@ -10,6 +10,7 @@ import { StellarLight } from "./StellarLight";
 import { VelocityChart } from "./Velocities";
 import { Gate } from "../ui";
 import { skyOrbit } from "@/lib/black-holes/velocity";
+import { Stress } from "./Stress";
 
 export function MassExplorer({d}:{d:SourceData}) {
   const options=["bh_two_body_orbit","nss_two_body_orbit","nss_two_body_orbit_supp"].flatMap(table=>d.rows(table).map((r,i)=>({r,key:table+i,label:table+" · "+r.solution_type})))
@@ -21,6 +22,7 @@ export function MassExplorer({d}:{d:SourceData}) {
   return <><Card title="Companion-mass explorer"><label>Mass model orbit <select value={chosen.key} onChange={e=>setKey(e.target.value)}>
     {options.map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
     <MassControls key={chosen.key+":"+prior} row={chosen.r} prior={prior}/></Card>
+    {skyOrbit(chosen.r) && <Card title="Orbit stress test">{!d.datalink.EPOCH_ASTROMETRY && <button onClick={()=>d.loadDatalink("EPOCH_ASTROMETRY")}>Load epoch astrometry</button>}<Gate st={d.datalink.EPOCH_ASTROMETRY} label="Epoch astrometry" onRetry={()=>d.loadDatalink("EPOCH_ASTROMETRY")}>{dl=><Stress key={chosen.key} row={chosen.r} dl={dl} m1={prior ?? 1}/>}</Gate></Card>}
     {skyOrbit(chosen.r) && <Card title="Sky orbit against measured velocities"><Gate st={d.datalink.EPOCH_PARAMETERS_RVS_SINGLE} label="Epoch velocities" absent="Epoch velocities unavailable." onRetry={()=>d.loadDatalink("EPOCH_PARAMETERS_RVS_SINGLE")}>{dl=><VelocityChart row={chosen.r} dl={dl}/>}</Gate></Card>}
     <StellarLight key={d.sourceId} d={d} mass={num(chosen.r.m2) ?? num(d.row("nss_masses")?.m2) ?? num(d.row("nss_masses")?.m2_lower) ?? companionMass(massFunctions(chosen.r).rv ?? massFunctions(chosen.r).astro ?? 0,prior ?? 1,90) ?? 1}/></>;
 }
