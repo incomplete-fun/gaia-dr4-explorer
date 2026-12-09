@@ -8,6 +8,7 @@ import Plot, { palette } from "../Plot";
 import { ann, hexA, hline, label, span, vline, type AnnParts } from "../annot";
 import type { Row } from "@/lib/types";
 import { rvOrbit } from "./Spectroscopy";
+import { MassExplorer } from "../black-holes/Mass";
 
 const NSS_TABLES = [
   "nss_two_body_orbit",
@@ -123,6 +124,7 @@ export default function Binary({ d }: { d: SourceData }) {
         </Card>
       )}
 
+      <MassExplorer d={d}/>
       {masses.length > 0 && (
         <Card title="Component masses" hint="nss_masses: median with lower/upper bounds (16th–84th percentiles) of the primary (M₁) and secondary (M₂) masses; log axis." className="span-6">
           <MassPlot rows={masses} />

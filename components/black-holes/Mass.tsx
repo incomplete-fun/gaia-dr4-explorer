@@ -1,0 +1,40 @@
+"use client";
+import { useState } from "react";
+import { fmt,num } from "@/lib/astro";
+import { companionMass,massFunctions } from "@/lib/black-holes/mass";
+import type { SourceData } from "@/lib/client/useSourceData";
+import type { Row } from "@/lib/types";
+import { Card } from "../ui";
+import Plot from "../Plot";
+
+export function MassExplorer({d}:{d:SourceData}) {
+  const options=["bh_two_body_orbit","nss_two_body_orbit","nss_two_body_orbit_supp"].flatMap(table=>d.rows(table).map((r,i)=>({r,key:table+i,label:table+" · "+r.solution_type})))
+    .filter(({r})=>{const f=massFunctions(r);return f.rv || f.astro;});
+  const [key,setKey]=useState("");
+  const chosen=options.find(o=>o.key===key) ?? options[0];
+  if(!chosen)return null;
+  const prior=num(chosen.r.m1) ?? num(d.row("nss_masses")?.m1) ?? num(d.row("nss_masses_supp")?.m1);
+  return <Card title="Companion-mass explorer"><label>Mass model orbit <select value={chosen.key} onChange={e=>setKey(e.target.value)}>
+    {options.map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
+    <MassControls key={chosen.key+":"+prior} row={chosen.r} prior={prior}/></Card>;
+}
+function MassControls({row,prior}:{row:Row;prior:number|null}) {
+  const {rv,astro,sky}=massFunctions(row);
+  const [primary,setPrimary]=useState(String(prior ?? 1)),[inc,setInc]=useState(sky?.inc ?? 60),[light,setLight]=useState(0);
+  const m1=num(primary) ?? 0, calc=(i:number)=>rv ? companionMass(rv,m1,i) : null;
+  const x=Array.from({length:179},(_,i)=>i+1),skyMass=astro ? companionMass(astro,m1,90,light) : null;
+  const incError=num(row.inclination_error);
+  const low=Math.max(0.001,(sky?.inc ?? 90)-(incError ?? 0)), high=Math.min(179.999,(sky?.inc ?? 90)+(incError ?? 0));
+  const bracketing=[calc(low),calc(high),...(low<=90 && high>=90?[calc(90)]:[])].filter((m):m is number=>m!=null);
+  return <><div className="controls"><label>Visible-star mass (M☉) <input type="number" min="0.01" step="any" value={primary} onChange={e=>setPrimary(e.target.value)}/></label>
+    {rv && <label>Inclination (°) <input type="range" min="0.1" max="179.9" step="0.1" value={inc} onChange={e=>setInc(+e.target.value)}/> {fmt(inc)}</label>}
+    {astro && <label>Companion fraction of G light <input type="range" min="0" max="0.9" step="0.01" value={light} onChange={e=>setLight(+e.target.value)}/> {fmt(light)}</label>}</div>
+    {prior===null && <p className="note">The initial visible-star mass of 1 M☉ is an editable assumption.</p>}
+    {rv && <p>Velocity-only minimum {fmt(calc(90))} M☉ at 90°. At the selected inclination the mass is {fmt(calc(inc))} M☉.</p>}
+    {astro && <p>The photocentre orbit implies {fmt(skyMass)} M☉ at this light fraction. The calculation assumes the companion carries a larger fraction of the mass than of the light.</p>}
+    {sky && <p>Sky-orbit inclination {fmt(sky.inc)}°{incError!==null && " ± "+fmt(incError)+"°"}.
+      {rv && " At that inclination the velocities imply "+fmt(calc(sky.inc))+" M☉."}
+      {incError!==null && bracketing.length>0 && " Varying inclination by its quoted error gives "+fmt(Math.min(...bracketing))+"–"+fmt(Math.max(...bracketing))+" M☉ with other inputs fixed."}</p>}
+    {rv && m1>0 && <Plot data={[{x,y:x.map(calc),mode:"lines",name:"RV mass"},{x:[inc],y:[calc(inc)],mode:"markers",name:"Selected inclination"}]}
+      layout={{xaxis:{title:{text:"Inclination (°)"}},yaxis:{type:"log",title:{text:"Companion mass (M☉)"}}}}/>}</>;
+}
