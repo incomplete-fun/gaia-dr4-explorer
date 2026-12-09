@@ -319,6 +319,21 @@ button.small {
   gap: 4px;
 }
 
+.candidate-browser {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.candidate-browser section {
+  scroll-margin-top: 5rem;
+}
+.candidate-browser .card-head .note {
+  margin: 2px 0 0;
+}
+.candidate-description {
+  max-width: 90ch;
+}
+
 /* stat tiles */
 .tiles {
   display: grid;

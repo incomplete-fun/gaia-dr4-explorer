@@ -28,7 +28,7 @@ export default function Home() {
       <p className="note">Coordinates can be decimal degrees or sexagesimal, e.g. 14:29:43 −62:40:46.</p>
       <div className="controls"><Link href="/discover">Find stars by properties</Link><Link href="/compare">Compare DR4 sources</Link><Link href="/images">Gaia crowded-field images</Link></div>
       <div className="controls"><Link href="/planets">Exoplanet candidates</Link><Link href="/asteroids">Asteroid observations</Link><Link href="/dust">Dust along a line of sight</Link><Link href="/lists">Observing lists</Link></div>
-      <div className="controls"><Link href="/black-holes">Dormant black holes</Link></div>
+      <div className="controls"><Link href="/black-holes">Dormant black holes</Link><Link href="/black-holes/candidates">Black hole candidates</Link></div>
       <div className="examples">
         {EXAMPLES.map((e) => (
           <Link key={e.id} className="example" href={`/source/${e.id}${e.tab ? "#" + e.tab : ""}`}>

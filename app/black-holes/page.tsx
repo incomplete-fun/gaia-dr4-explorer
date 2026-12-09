@@ -19,6 +19,7 @@ export default async function BlackHolesPage({ searchParams }: { searchParams: P
       <main className="page">
         <h1>Dormant black holes</h1>
         <nav className="controls" aria-label="Black-hole investigations">
+          <Link href="/black-holes/candidates">Browse potential candidates</Link>
           {[
             ["", "Explore published systems"],
             ["search", "Find new candidates"],

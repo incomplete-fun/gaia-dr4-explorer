@@ -1,0 +1,352 @@
+{
+  "published": [
+    {
+      "source_id": "1375023957225438976",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-027",
+      "solution_type": "AstroSpectroSB1",
+      "period": 417.67470355792534,
+      "m2": 3.6510344,
+      "m2_lower": 1.7823834,
+      "m2_upper": 6.925635,
+      "notes": null
+    },
+    {
+      "source_id": "1825519537883374080",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-037",
+      "solution_type": "AstroSpectroSB1",
+      "period": 2546.5702935546196,
+      "m2": 12.5748,
+      "m2_lower": 9.556847,
+      "m2_upper": 16.422968,
+      "notes": "Classified as long period variable by the Gaia variability pipeline."
+    },
+    {
+      "source_id": "2008025716301531392",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-039",
+      "solution_type": "Orbital",
+      "period": 2324.443657721915,
+      "m2": 7.6898317,
+      "m2_lower": 7.3729763,
+      "m2_upper": 8.007039,
+      "notes": null
+    },
+    {
+      "source_id": "2008602689332951808",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-041",
+      "solution_type": "AstroSpectroSB1",
+      "period": 745.0877753029436,
+      "m2": 10.098235,
+      "m2_lower": 9.276437,
+      "m2_upper": 10.960025,
+      "notes": null
+    },
+    {
+      "source_id": "2013448099637948672",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-042",
+      "solution_type": "Orbital",
+      "period": 2092.9592671155683,
+      "m2": null,
+      "m2_lower": null,
+      "m2_upper": null,
+      "notes": "Classified as long period variable by the Gaia variability pipeline."
+    },
+    {
+      "source_id": "2018257256114218752",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-043",
+      "solution_type": "Orbital",
+      "period": 1149.6355912457086,
+      "m2": null,
+      "m2_lower": 6.266172,
+      "m2_upper": 12.462345,
+      "notes": null
+    },
+    {
+      "source_id": "2027584142692981504",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-044",
+      "solution_type": "AstroSpectroSB1",
+      "period": 550.0426282142856,
+      "m2": 11.407836,
+      "m2_lower": 9.563657,
+      "m2_upper": 13.594569,
+      "notes": null
+    },
+    {
+      "source_id": "2068093312135791744",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-045",
+      "solution_type": "Orbital",
+      "period": 232.04667611080362,
+      "m2": 7.4058266,
+      "m2_lower": 6.9888206,
+      "m2_upper": 7.8559294,
+      "notes": "Classified as long period variable by the Gaia variability pipeline."
+    },
+    {
+      "source_id": "2069473267946643200",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-046",
+      "solution_type": "AstroSpectroSB1",
+      "period": 2400.3887079310202,
+      "m2": null,
+      "m2_lower": null,
+      "m2_upper": null,
+      "notes": null
+    },
+    {
+      "source_id": "2164495910384216064",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-057",
+      "solution_type": "AstroSpectroSB1",
+      "period": 1352.6744924176903,
+      "m2": 12.003591,
+      "m2_lower": 10.574959,
+      "m2_upper": 13.602031,
+      "notes": "Classified as long period variable by the Gaia variability pipeline."
+    },
+    {
+      "source_id": "2232326539342829056",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-059",
+      "solution_type": "Orbital",
+      "period": 141.57101412239837,
+      "m2": 8.090115,
+      "m2_lower": 7.6007156,
+      "m2_upper": 8.572215,
+      "notes": null
+    },
+    {
+      "source_id": "2922533968571295488",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-065",
+      "solution_type": "SB1",
+      "period": 42.52853047404271,
+      "m2": null,
+      "m2_lower": 5.399473,
+      "m2_upper": null,
+      "notes": null
+    },
+    {
+      "source_id": "4060423843624457728",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-072",
+      "solution_type": "Orbital",
+      "period": 1466.3989952606853,
+      "m2": null,
+      "m2_lower": 5.861579,
+      "m2_upper": 18.011595,
+      "notes": null
+    },
+    {
+      "source_id": "4104288482014341760",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-074",
+      "solution_type": "Orbital",
+      "period": 546.6344851075135,
+      "m2": null,
+      "m2_lower": null,
+      "m2_upper": null,
+      "notes": null
+    },
+    {
+      "source_id": "4156798541685865984",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-075",
+      "solution_type": "AstroSpectroSB1",
+      "period": 873.5325974521091,
+      "m2": 18.206259,
+      "m2_lower": 15.979598,
+      "m2_upper": 20.340143,
+      "notes": "Classified as long period variable by the Gaia variability pipeline."
+    },
+    {
+      "source_id": "5241913370370766848",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-085",
+      "solution_type": "Orbital",
+      "period": 1031.0265719911556,
+      "m2": 8.324791,
+      "m2_lower": 7.015393,
+      "m2_upper": 9.953672,
+      "notes": null
+    },
+    {
+      "source_id": "5308892530675338752",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-094",
+      "solution_type": "AstroSpectroSB1",
+      "period": 186.23445622865677,
+      "m2": 9.836348,
+      "m2_lower": 9.228428,
+      "m2_upper": 10.598935,
+      "notes": null
+    },
+    {
+      "source_id": "5334418414698679936",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-096",
+      "solution_type": "Orbital",
+      "period": 1186.2762589942495,
+      "m2": null,
+      "m2_lower": 28.912848,
+      "m2_upper": 58.281162,
+      "notes": null
+    },
+    {
+      "source_id": "5336782399021286784",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-097",
+      "solution_type": "Orbital",
+      "period": 69.97435855222773,
+      "m2": 6.0606213,
+      "m2_lower": 5.525221,
+      "m2_upper": 6.6820693,
+      "notes": null
+    },
+    {
+      "source_id": "5350445548988371456",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-098",
+      "solution_type": "Orbital",
+      "period": 221.9387265856721,
+      "m2": null,
+      "m2_lower": null,
+      "m2_upper": null,
+      "notes": "Classified as long period variable by the Gaia variability pipeline."
+    },
+    {
+      "source_id": "5476577876477650944",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-099",
+      "solution_type": "Orbital",
+      "period": 101.18265910795698,
+      "m2": 2.672682,
+      "m2_lower": 1.9674853,
+      "m2_upper": 3.5701957,
+      "notes": null
+    },
+    {
+      "source_id": "5523827331394385536",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-104",
+      "solution_type": "Orbital",
+      "period": 1888.5687361413184,
+      "m2": null,
+      "m2_lower": null,
+      "m2_upper": null,
+      "notes": null
+    },
+    {
+      "source_id": "5858879379518839168",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-107",
+      "solution_type": "Orbital",
+      "period": 243.0365036575772,
+      "m2": null,
+      "m2_lower": 9.682045,
+      "m2_upper": 21.48037,
+      "notes": "Classified as long period variable by the Gaia variability pipeline."
+    },
+    {
+      "source_id": "5864966688135985920",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-108",
+      "solution_type": "SB1",
+      "period": 27.034866005598687,
+      "m2": null,
+      "m2_lower": 6.1016397,
+      "m2_upper": null,
+      "notes": null
+    },
+    {
+      "source_id": "5865791558052015872",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-109",
+      "solution_type": "Orbital",
+      "period": 1695.202652464711,
+      "m2": null,
+      "m2_lower": 12.551566,
+      "m2_upper": 20.546385,
+      "notes": null
+    },
+    {
+      "source_id": "5865969992511202048",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-110",
+      "solution_type": "Orbital",
+      "period": 517.6267515732335,
+      "m2": null,
+      "m2_lower": 8.080672,
+      "m2_upper": 16.183067,
+      "notes": null
+    },
+    {
+      "source_id": "5876932703214903296",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-111",
+      "solution_type": "Orbital",
+      "period": 1044.0526677453277,
+      "m2": null,
+      "m2_lower": 8.890086,
+      "m2_upper": 26.413404,
+      "notes": null
+    },
+    {
+      "source_id": "6907829587034411520",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-123",
+      "solution_type": "AstroSpectroSB1",
+      "period": 125.11220405274825,
+      "m2": 4.459374,
+      "m2_lower": 3.8523855,
+      "m2_upper": 5.1389513,
+      "notes": null
+    },
+    {
+      "source_id": "4050270953275933440",
+      "gaia_black_hole_candidate_id": "Gaia-BHOI-126",
+      "solution_type": "AstroSpectroSB1",
+      "period": 183.71026137936437,
+      "m2": 6.6384044,
+      "m2_lower": 4.8236976,
+      "m2_upper": 8.78116,
+      "notes": null
+    }
+  ],
+  "leads": [
+    {
+      "source_id": "2191177144882694016",
+      "period": 2009.568724373194,
+      "m1": 1.7230254,
+      "m2_lower": 22.56203,
+      "significance": 10.057222,
+      "rv_n_good_obs_primary": 27
+    },
+    {
+      "source_id": "2931899058859494144",
+      "period": 10.703300299328133,
+      "m1": 1.3753684,
+      "m2_lower": 5.9924946,
+      "significance": 12.301527,
+      "rv_n_good_obs_primary": 22
+    },
+    {
+      "source_id": "5545709021541894912",
+      "period": 101.88750043552359,
+      "m1": 1.4079916,
+      "m2_lower": 7.3338027,
+      "significance": 10.657054,
+      "rv_n_good_obs_primary": 31
+    },
+    {
+      "source_id": "5697565286877105920",
+      "period": 9.114313346583636,
+      "m1": 1.6595756,
+      "m2_lower": 10.461033,
+      "significance": 12.630736,
+      "rv_n_good_obs_primary": 22
+    },
+    {
+      "source_id": "5717180196354118400",
+      "period": 129.95517428032767,
+      "m1": 1.6422675,
+      "m2_lower": 20.16302,
+      "significance": 13.030142,
+      "rv_n_good_obs_primary": 26
+    },
+    {
+      "source_id": "5869021618318230400",
+      "period": 1106.587000347131,
+      "m1": 1.2413559,
+      "m2_lower": 5.9782224,
+      "significance": 10.841612,
+      "rv_n_good_obs_primary": 31
+    },
+    {
+      "source_id": "6848843605704409344",
+      "period": 128.02662756481615,
+      "m1": 1.0480013,
+      "m2_lower": 9.114628,
+      "significance": 11.627482,
+      "rv_n_good_obs_primary": 22
+    }
+  ]
+}
