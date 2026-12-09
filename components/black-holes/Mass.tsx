@@ -11,6 +11,7 @@ import { StellarLight } from "./StellarLight";
 import { ExternalRV } from "./ExternalRV";
 import { LightLimit } from "./LightLimit";
 import { JointMass } from "./JointMass";
+import { Triple } from "./Triple";
 import { OrbitAudit } from "./OrbitAudit";
 import { VelocityChart } from "./Velocities";
 import { Gate } from "../ui";
@@ -68,6 +69,15 @@ export function MassExplorer({ d }: { d: SourceData }) {
         )}
       />
       {skyOrbit(chosen.r) && <OrbitAudit d={d} el={skyOrbit(chosen.r)!.el} />}
+      {companion !== null && (
+        <Triple
+          key={chosen.key + ":" + prior + ":" + companion}
+          d={d}
+          row={chosen.r}
+          m1={prior ?? 1}
+          mass={companion}
+        />
+      )}
       <Planner
         key={chosen.key}
         row={chosen.r}

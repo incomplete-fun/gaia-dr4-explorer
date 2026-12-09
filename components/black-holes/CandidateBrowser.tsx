@@ -140,6 +140,17 @@ export function CandidateBrowser() {
         <a href="#sky">Sky-orbit leads ({candidates.sky.length})</a>
         <Link href="/black-holes?view=search">Search another sky region</Link>
       </nav>
+      <details className="card">
+        <summary>Search for two black holes</summary>
+        <p>
+          Open a candidate’s binary tab and run <strong>Search for an inner black-hole pair</strong> to test which
+          inner orbits the velocity measurements could reveal.{" "}
+          <Link prefetch={false} href="/source/4373465352415301632#binary">
+            Open Gaia BH1 as a benchmark
+          </Link>
+        </p>
+        <Link href="/black-holes?view=lensing">Search microlensing events for dark pairs</Link>
+      </details>
       <Ranking />
       <div className="controls">
         <label>

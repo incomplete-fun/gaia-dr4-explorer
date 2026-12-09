@@ -15,20 +15,10 @@ function altitude(ra: number, dec: number, lst: number, lat: number) {
     ) / rad
   );
 }
-export function planNights(
-  a: Prediction,
-  b: Prediction,
-  ra: number,
-  dec: number,
-  lat: number,
-  lon: number,
-  start: string,
-  days: number,
-) {
+export function visibleTimes(ra: number, dec: number, lat: number, lon: number, start: string, days: number) {
   const initial = Date.parse(start + "T00:00:00Z");
   if (!Number.isFinite(initial) || days < 1 || days > 366 || !Number.isInteger(days)) return [];
-  type Window = { time: number; alt: number; v1: number; v2: number; delta: number };
-  const nights = new Map<number, Window>();
+  const windows = [];
   for (let step = 0; step < days * 48; step++) {
     const time = initial + step * 1800000,
       jd = time / 86400000 + 2440587.5;
@@ -46,10 +36,25 @@ export function planNights(
         499.00478) /
       86400;
     const t = jd - GAIA_T0_JD + lightDays + 69.184 / 86400 + 1.550519768e-8 * (jd - 2443144.5);
+    windows.push({ time, t, alt, night: Math.floor(time / 86400000 + lon / 360 - 0.5) });
+  }
+  return windows;
+}
+export function planNights(
+  a: Prediction,
+  b: Prediction,
+  ra: number,
+  dec: number,
+  lat: number,
+  lon: number,
+  start: string,
+  days: number,
+) {
+  const nights = new Map<number, { time: number; alt: number; v1: number; v2: number; delta: number }>();
+  for (const { time, t, alt, night } of visibleTimes(ra, dec, lat, lon, start, days)) {
     const v1 = rvModel(t, a, a.k, a.gamma),
       v2 = rvModel(t, b, b.k, b.gamma),
       delta = Math.abs(v1 - v2);
-    const night = Math.floor(time / 86400000 + lon / 360 - 0.5);
     if (delta > (nights.get(night)?.delta ?? -1)) nights.set(night, { time, alt, v1, v2, delta });
   }
   return [...nights.values()].sort((a, b) => b.delta - a.delta);
