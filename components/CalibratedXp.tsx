@@ -13,7 +13,7 @@ import { Card, ErrorLine, Gate, Loading } from "./ui";
 
 type Model = ReturnType<typeof readCalibration>;
 let pending: Promise<Model> | undefined;
-function loadModel() {
+export function loadModel() {
   return pending ??= fetch("/calibration/dr4-basic-v1.bin").then(async res => {
     if (!res.ok) throw new Error("Could not load the DR4 calibration.");
     return readCalibration(await res.arrayBuffer());

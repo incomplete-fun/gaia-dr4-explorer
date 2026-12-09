@@ -6,6 +6,7 @@ import type { SourceData } from "@/lib/client/useSourceData";
 import type { Row } from "@/lib/types";
 import { Card } from "../ui";
 import Plot from "../Plot";
+import { StellarLight } from "./StellarLight";
 
 export function MassExplorer({d}:{d:SourceData}) {
   const options=["bh_two_body_orbit","nss_two_body_orbit","nss_two_body_orbit_supp"].flatMap(table=>d.rows(table).map((r,i)=>({r,key:table+i,label:table+" · "+r.solution_type})))
@@ -14,9 +15,10 @@ export function MassExplorer({d}:{d:SourceData}) {
   const chosen=options.find(o=>o.key===key) ?? options[0];
   if(!chosen)return null;
   const prior=num(chosen.r.m1) ?? num(d.row("nss_masses")?.m1) ?? num(d.row("nss_masses_supp")?.m1);
-  return <Card title="Companion-mass explorer"><label>Mass model orbit <select value={chosen.key} onChange={e=>setKey(e.target.value)}>
+  return <><Card title="Companion-mass explorer"><label>Mass model orbit <select value={chosen.key} onChange={e=>setKey(e.target.value)}>
     {options.map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
-    <MassControls key={chosen.key+":"+prior} row={chosen.r} prior={prior}/></Card>;
+    <MassControls key={chosen.key+":"+prior} row={chosen.r} prior={prior}/></Card>
+    <StellarLight key={d.sourceId} d={d} mass={num(chosen.r.m2) ?? num(d.row("nss_masses")?.m2) ?? num(d.row("nss_masses")?.m2_lower) ?? companionMass(massFunctions(chosen.r).rv ?? massFunctions(chosen.r).astro ?? 0,prior ?? 1,90) ?? 1}/></>;
 }
 function MassControls({row,prior}:{row:Row;prior:number|null}) {
   const {rv,astro,sky}=massFunctions(row);
