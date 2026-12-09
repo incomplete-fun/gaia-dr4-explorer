@@ -3,7 +3,7 @@ import { companionMass } from "./mass";
 import type { AstroObs } from "../products";
 
 // Nine linear coefficients at each trial period: position, proper motion, parallax and four orbit constants.
-function design(o: AstroObs, el: OrbitElements) {
+export function orbitDesign(o: AstroObs, el: OrbitElements) {
   const angle = (o.theta * Math.PI) / 180,
     s = Math.sin(angle),
     c = Math.cos(angle),
@@ -35,7 +35,7 @@ function fit(a: Float64Array, b: Float64Array | undefined) {
 export function stressOrbit(raw: AstroObs[], el: OrbitElements, m1: number, mode: "visit" | "season") {
   const obs = raw.filter((o) => o.used && o.werr > 0 && Number.isFinite(o.werr) && o.transit);
   if (new Set(obs.map((o) => o.transit)).size < 12) return null;
-  const base = obs.map((o) => design(o, el).slice(0, 5)),
+  const base = obs.map((o) => orbitDesign(o, el).slice(0, 5)),
     weights = obs.map((o) => 1 / o.werr ** 2);
   const single = wls(
     base,
@@ -55,7 +55,7 @@ export function stressOrbit(raw: AstroObs[], el: OrbitElements, m1: number, mode
       const id = group(o),
         p = parts.get(id) ?? blank();
       parts.set(id, p);
-      const x = design(o, trial);
+      const x = orbitDesign(o, trial);
       accumulate(all, x, single!.resid[i], weights[i]);
       accumulate(p, x, single!.resid[i], weights[i]);
     });
@@ -99,7 +99,7 @@ export function stressOrbit(raw: AstroObs[], el: OrbitElements, m1: number, mode
     theta: obs.map((o) => o.theta),
     residuals: obs.map(
       (o, i) =>
-        single.resid[i] - design(o, { ...el, period: full.period }).reduce((s, v, j) => s + v * full.beta[j], 0),
+        single.resid[i] - orbitDesign(o, { ...el, period: full.period }).reduce((s, v, j) => s + v * full.beta[j], 0),
     ),
   };
 }

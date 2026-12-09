@@ -348,5 +348,46 @@
       "significance": 11.627482,
       "rv_n_good_obs_primary": 22
     }
+  ],
+  "sky": [
+    {
+      "source_id": "2027101594525526656",
+      "m1": 1.6164696,
+      "m2": 5.7700014,
+      "m2_lower": 5.3680797,
+      "solution_type": "AstroSpectroSB1",
+      "significance": 114.44053,
+      "period": 2424.6972652149093,
+      "period_error": 22.04491,
+      "astrometric_n_good_obs_al": 980,
+      "flag": "M",
+      "flags": 0
+    },
+    {
+      "source_id": "5692904491447325568",
+      "m1": 1.9267147,
+      "m2": null,
+      "m2_lower": 9.581785,
+      "solution_type": "Orbital",
+      "significance": 6.9909434,
+      "period": 3965.364896269691,
+      "period_error": 662.2483,
+      "astrometric_n_good_obs_al": 1061,
+      "flag": "M",
+      "flags": 0
+    },
+    {
+      "source_id": "5942668762548396672",
+      "m1": 6.050422,
+      "m2": 15.133708,
+      "m2_lower": 12.973326,
+      "solution_type": "AstroSpectroSB1",
+      "significance": 15.702389,
+      "period": 119.20095898337577,
+      "period_error": 0.14648275,
+      "astrometric_n_good_obs_al": 432,
+      "flag": "",
+      "flags": 0
+    }
   ]
 }

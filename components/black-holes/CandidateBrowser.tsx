@@ -96,7 +96,8 @@ export function CandidateBrowser() {
     <div className="candidate-browser">
       <nav className="controls" aria-label="Candidate samples">
         <a href="#published">Gaia candidates ({candidates.published.length})</a>
-        <a href="#leads">Unlisted leads ({candidates.leads.length})</a>
+        <a href="#leads">Single-lined leads ({candidates.leads.length})</a>
+        <a href="#sky">Sky-orbit leads ({candidates.sky.length})</a>
         <Link href="/black-holes?view=search">Search another sky region</Link>
       </nav>
       <div className="controls">
@@ -164,7 +165,11 @@ export function CandidateBrowser() {
                   : fmt(r.m2_lower) + "–" + fmt(r.m2_upper)}
             </td>
             <td>{r.notes ?? "—"}</td>
-            <td><a href={assessmentPaper}>{assessment(r.source_id)}</a><br />{groundRVs(r.source_id).length} verification epochs</td>
+            <td>
+              <a href={assessmentPaper}>{assessment(r.source_id)}</a>
+              <br />
+              {groundRVs(r.source_id).length} verification epochs
+            </td>
           </>
         )}
       />
@@ -208,6 +213,37 @@ export function CandidateBrowser() {
               </Link>
             </td>
             <td>{groundRVs(r.source_id).length} verification epochs in Table 2</td>
+          </>
+        )}
+      />
+      <CandidateTable
+        id="sky"
+        title="Unlisted astrometric and combined orbits"
+        rows={selectRows(candidates.sky, query, order)}
+        total={candidates.sky.length}
+        description="Main DR4 sky orbits with a matching mass solution, positive primary mass, lower companion mass above 5 M☉ and twice the primary mass, and significance of at least 5. Warnings are retained for review. Open a source to test aliases, scan angles and nearby stars."
+        headers={[
+          "Source",
+          "Orbit",
+          "Period ± error (days)",
+          "Lower mass (M☉)",
+          "Significance",
+          "Mass / orbit flags",
+        ]}
+        cells={(r) => (
+          <>
+            <td>
+              <Link href={"/source/" + r.source_id + "#binary"}>{r.source_id}</Link>
+            </td>
+            <td>{orbitLabels[r.solution_type]}</td>
+            <td>
+              {fmt(r.period)} ± {fmt(r.period_error)}
+            </td>
+            <td>{fmt(r.m2_lower)}</td>
+            <td>{fmt(r.significance)}</td>
+            <td>
+              {r.flag || "clear"} / {r.flags}
+            </td>
           </>
         )}
       />

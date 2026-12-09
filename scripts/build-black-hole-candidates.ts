@@ -21,6 +21,17 @@ const leads = `SELECT m.source_id, o.period, m.m1, m.m2_lower, o.significance, o
     AND o.period > 0 AND o.significance >= 10 AND o.rv_n_good_obs_primary >= 20
   ORDER BY m.source_id`;
 
+const sky = `SELECT m.source_id, m.m1, m.m2, m.m2_lower, o.solution_type, o.significance,
+    o.period, o.period_error, o.astrometric_n_good_obs_al, m.flag, o.flags
+  FROM gaiadr4.nss_masses AS m
+  JOIN gaiadr4.nss_two_body_orbit AS o ON o.source_id = m.source_id
+  LEFT OUTER JOIN gaiadr4.bh_two_body_orbit AS b ON b.source_id = m.source_id
+  WHERE b.source_id IS NULL AND m.m2_lower > 5 AND m.m1 > 0 AND m.m2_lower > 2 * m.m1
+    AND o.significance >= 5 AND o.period > 0
+    AND ((m.combination_method = 'ORBITAL_M1' AND o.solution_type = 'Orbital')
+      OR (m.combination_method = 'ASTROSPECTROSB1_M1' AND o.solution_type = 'AstroSpectroSB1'))
+  ORDER BY m.source_id`;
+
 async function fetchSample(adql: string) {
   const job = await submitJob(adql);
   const { result } = await waitForJob(job, 180_000);
@@ -34,10 +45,19 @@ async function fetchSample(adql: string) {
 }
 
 async function main() {
-  const [candidates, screeningLeads] = await Promise.all([fetchSample(published), fetchSample(leads)]);
+  const [candidates, screeningLeads, skyLeads] = await Promise.all([
+    fetchSample(published),
+    fetchSample(leads),
+    fetchSample(sky),
+  ]);
   const output = resolve("lib/black-holes/candidates.json");
-  await writeFile(output, JSON.stringify({ published: candidates, leads: screeningLeads }, null, 2) + "\n");
-  console.log(`Wrote ${candidates.length} Gaia candidates and ${screeningLeads.length} unlisted leads.`);
+  await writeFile(
+    output,
+    JSON.stringify({ published: candidates, leads: screeningLeads, sky: skyLeads }, null, 2) + "\n",
+  );
+  console.log(
+    `Wrote ${candidates.length} published candidates, ${screeningLeads.length} RV leads and ${skyLeads.length} sky-orbit leads.`,
+  );
 }
 
 main().catch((error) => {
