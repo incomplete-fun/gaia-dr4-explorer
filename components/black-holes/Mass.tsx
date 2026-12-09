@@ -10,6 +10,7 @@ import Plot from "../Plot";
 import { StellarLight } from "./StellarLight";
 import { ExternalRV } from "./ExternalRV";
 import { LightLimit } from "./LightLimit";
+import { JointMass } from "./JointMass";
 import { OrbitAudit } from "./OrbitAudit";
 import { VelocityChart } from "./Velocities";
 import { Gate } from "../ui";
@@ -54,6 +55,18 @@ export function MassExplorer({ d }: { d: SourceData }) {
         <MassControls key={chosen.key + ":" + prior} row={chosen.r} prior={prior} />
       </Card>
       <ExternalRV key={chosen.key + d.sourceId} id={d.sourceId} row={chosen.r} />
+      <JointMass
+        key={chosen.key + ":" + prior}
+        d={d}
+        row={chosen.r}
+        m1={prior ?? 1}
+        sigma={Math.max(
+          0.01,
+          ((num(chosen.r.m1_upper ?? massRow?.m1_upper) ?? (prior ?? 1) * 1.2) -
+            (num(chosen.r.m1_lower ?? massRow?.m1_lower) ?? (prior ?? 1) * 0.8)) /
+            2,
+        )}
+      />
       {skyOrbit(chosen.r) && <OrbitAudit d={d} el={skyOrbit(chosen.r)!.el} />}
       <Planner
         key={chosen.key}
