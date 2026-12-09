@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { fmt } from "@/lib/astro";
 import candidates from "@/lib/black-holes/candidates.json";
+import limits from "@/lib/black-holes/light-limits.json";
 import { SaveTargets } from "../ObservingLists";
 import { assessment, assessmentPaper, groundRVs } from "@/lib/black-holes/followup";
 
@@ -34,6 +35,28 @@ function selectRows<T extends Candidate>(rows: T[], query: string, order: string
   return matches;
 }
 
+function LightSummary({ id }: { id: string }) {
+  const values = (limits as Record<string, { model: string; limit: number | null; peak: number }[] | null>)[id];
+  const cool = values?.find((r) => r.model === "Cool star");
+  return (
+    <td>
+      <Link prefetch={false} href={"/source/" + id + "#binary"}>
+        {!cool
+          ? "Spectrum unavailable or flagged"
+          : cool.peak >= 5
+            ? "Inspect existing line peak"
+            : cool.limit === null
+              ? "Above 50% tested light"
+              : fmt(cool.limit * 100) + "% recovery threshold"}
+      </Link>
+      {id === "4156798541685865984" && (
+        <p>
+          <a href={assessmentPaper}>Reported companion / primary flux ratio 0.31</a>
+        </p>
+      )}
+    </td>
+  );
+}
 function CandidateTable<T extends Candidate>({
   id,
   title,
@@ -73,11 +96,15 @@ function CandidateTable<T extends Candidate>({
                     {h}
                   </th>
                 ))}
+                <th scope="col">Cool-star light in RVS</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.source_id}>{cells(r)}</tr>
+                <tr key={r.source_id}>
+                  {cells(r)}
+                  <LightSummary id={r.source_id} />
+                </tr>
               ))}
             </tbody>
           </table>

@@ -9,6 +9,7 @@ import { Card } from "../ui";
 import Plot from "../Plot";
 import { StellarLight } from "./StellarLight";
 import { ExternalRV } from "./ExternalRV";
+import { LightLimit } from "./LightLimit";
 import { OrbitAudit } from "./OrbitAudit";
 import { VelocityChart } from "./Velocities";
 import { Gate } from "../ui";
@@ -87,6 +88,16 @@ export function MassExplorer({ d }: { d: SourceData }) {
           </Gate>
         </Card>
       )}
+      <Card title="Spectral companion-light limits">
+        <Gate
+          st={d.datalink.MEAN_SPECTRUM_RVS}
+          label="Mean RVS spectrum"
+          absent="No mean RVS spectrum listed."
+          onRetry={() => d.loadDatalink("MEAN_SPECTRUM_RVS")}
+        >
+          {(dl) => <LightLimit dl={dl} />}
+        </Gate>
+      </Card>
       {companion !== null && <StellarLight key={chosen.key} d={d} mass={companion} />}
     </>
   );

@@ -1,0 +1,723 @@
+{
+  "1375023957225438976": [
+    {
+      "model": "Cool star",
+      "limit": 0.5,
+      "peak": 4.264584812227251,
+      "velocity": -140,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 2.371289569764991,
+      "velocity": -220,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 5.1129386469689235,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "1825519537883374080": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 15.297064271149415,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 13.235994929218588,
+      "velocity": -180,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 15.909224646316268,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "2008025716301531392": [
+    {
+      "model": "Cool star",
+      "limit": 0.2,
+      "peak": 4.097079850950469,
+      "velocity": -140,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 5.482404285938473,
+      "velocity": -220,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": 0.3,
+      "peak": 4.959653207593445,
+      "velocity": -180,
+      "pixels": 961
+    }
+  ],
+  "2008602689332951808": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 15.067271912683436,
+      "velocity": -60,
+      "pixels": 957
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 11.884241630003514,
+      "velocity": -180,
+      "pixels": 957
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 15.916191141749636,
+      "velocity": -100,
+      "pixels": 957
+    }
+  ],
+  "2013448099637948672": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 8.793955056968095,
+      "velocity": 220,
+      "pixels": 957
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 14.547470241685428,
+      "velocity": 140,
+      "pixels": 957
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 9.629323393278673,
+      "velocity": 220,
+      "pixels": 957
+    }
+  ],
+  "2018257256114218752": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 14.227991426905769,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 11.246431997778565,
+      "velocity": -180,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 14.933123087177377,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "2027584142692981504": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 18.867687790503524,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 16.69921243466558,
+      "velocity": -180,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 19.604034235222848,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "2068093312135791744": null,
+  "2069473267946643200": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 12.623592727505262,
+      "velocity": 60,
+      "pixels": 958
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 6.648287839306512,
+      "velocity": -180,
+      "pixels": 958
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 11.927465001902561,
+      "velocity": 100,
+      "pixels": 958
+    }
+  ],
+  "2164495910384216064": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 11.050998331245964,
+      "velocity": -60,
+      "pixels": 958
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 16.056407542670062,
+      "velocity": -180,
+      "pixels": 958
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 11.341919301941227,
+      "velocity": -100,
+      "pixels": 958
+    }
+  ],
+  "2232326539342829056": null,
+  "2922533968571295488": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 16.20320278987042,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 16.366997358542225,
+      "velocity": -180,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 17.559393945870514,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "4060423843624457728": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 10.492945061755808,
+      "velocity": 60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 8.71737249862779,
+      "velocity": -180,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 9.48533707465911,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "4104288482014341760": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 6.540976958832228,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 12.887089976910048,
+      "velocity": -140,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 7.0492297235462456,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "4156798541685865984": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 12.90956115081005,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 10.25862378129658,
+      "velocity": -180,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 13.654590749760127,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "5241913370370766848": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 6.3459808613498225,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 5.352742410508433,
+      "velocity": -180,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 6.786823184842701,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "5308892530675338752": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 10.649958002540869,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 15.709400900284967,
+      "velocity": -140,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 10.75877227830474,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "5334418414698679936": [
+    {
+      "model": "Cool star",
+      "limit": 0.2,
+      "peak": 4.956330208852888,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 13.180022314724622,
+      "velocity": -140,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": 0.3,
+      "peak": 4.062117082152757,
+      "velocity": 220,
+      "pixels": 961
+    }
+  ],
+  "5336782399021286784": null,
+  "5350445548988371456": null,
+  "5476577876477650944": null,
+  "5523827331394385536": null,
+  "5858879379518839168": null,
+  "5864966688135985920": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 15.543505212303785,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 15.221902161719282,
+      "velocity": -180,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 14.975859871599923,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "5865791558052015872": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 8.458350587851656,
+      "velocity": -60,
+      "pixels": 960
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 15.674808355564357,
+      "velocity": -140,
+      "pixels": 960
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 9.119229143737126,
+      "velocity": 220,
+      "pixels": 960
+    }
+  ],
+  "5865969992511202048": null,
+  "5876932703214903296": [
+    {
+      "model": "Cool star",
+      "limit": 0.075,
+      "peak": 4.88044362786027,
+      "velocity": 60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 8.776190462543601,
+      "velocity": -140,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 5.027801447585464,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "6907829587034411520": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 16.497451531825078,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 13.56621639149809,
+      "velocity": -180,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 16.410642541189222,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "4050270953275933440": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 12.443039763482847,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 8.896396240947075,
+      "velocity": -180,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 13.234624147008345,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "2191177144882694016": [
+    {
+      "model": "Cool star",
+      "limit": 0.1,
+      "peak": 4.7854874635356515,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 6.795261593428418,
+      "velocity": -140,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 5.162534306635212,
+      "velocity": -140,
+      "pixels": 961
+    }
+  ],
+  "2931899058859494144": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 7.811715252752595,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 6.570697795861094,
+      "velocity": -180,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 6.9806276902016124,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "5545709021541894912": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 9.40422858499051,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 6.877402783188857,
+      "velocity": -180,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 9.46885458300299,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "5697565286877105920": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 6.623751533262608,
+      "velocity": -140,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 9.6992815494259,
+      "velocity": -220,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 8.210307761389101,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "5717180196354118400": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 7.591688771998844,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 7.459784856142036,
+      "velocity": -140,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 6.517348331593089,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "5869021618318230400": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 6.216452621705455,
+      "velocity": -60,
+      "pixels": 958
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": 0.5,
+      "peak": 4.160076004136106,
+      "velocity": -180,
+      "pixels": 958
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": 0.5,
+      "peak": 4.927046990471846,
+      "velocity": -140,
+      "pixels": 958
+    }
+  ],
+  "6848843605704409344": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 10.034761426105446,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 8.558374898381519,
+      "velocity": -180,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 10.950465316955482,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "2027101594525526656": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 15.514902675780002,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 12.053222737937793,
+      "velocity": -180,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 16.14708291192936,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "5692904491447325568": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 14.877077127435044,
+      "velocity": -60,
+      "pixels": 961
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 11.093452633410584,
+      "velocity": -180,
+      "pixels": 961
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 14.53108245519395,
+      "velocity": -100,
+      "pixels": 961
+    }
+  ],
+  "5942668762548396672": [
+    {
+      "model": "Cool star",
+      "limit": null,
+      "peak": 6.952223194207003,
+      "velocity": 220,
+      "pixels": 960
+    },
+    {
+      "model": "Hot stripped star (H-bearing)",
+      "limit": null,
+      "peak": 10.937792588492508,
+      "velocity": 140,
+      "pixels": 960
+    },
+    {
+      "model": "Equal-light stellar pair",
+      "limit": null,
+      "peak": 7.225836069410416,
+      "velocity": 220,
+      "pixels": 960
+    }
+  ]
+}
