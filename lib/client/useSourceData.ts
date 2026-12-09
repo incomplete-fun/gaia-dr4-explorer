@@ -194,6 +194,10 @@ export function useSourceData(sourceId: string): SourceData {
     setDls({});
     loadTable("gaia_source");
     loadTable("all_source_flags");
+    if (window.location.hash.split("?")[0] === "#binary") {
+      loadTable("bh_two_body_orbit");
+      loadTable("nss_two_body_orbit");
+    }
     runProbe();
     return () => abort.current?.abort();
   }, [sourceId, loadTable, runProbe, gen]);
