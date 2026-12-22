@@ -31,7 +31,7 @@ export async function tapQuery(params: Record<string, string>, signal?: AbortSig
       return await tapQueryOnce(params, signal, onPending);
     } catch (e) {
       const msg = (e as Error).message ?? "";
-      if (signal?.aborted || attempt >= 2 || !/execution time|aborted|timed? ?out/i.test(msg)) throw e;
+      if (signal?.aborted || attempt >= 2 || !/execution time|aborted|cancell?(ed|ing)|timed? ?out/i.test(msg)) throw e;
       onPending?.();
       await sleep(3000 * (attempt + 1));
     }

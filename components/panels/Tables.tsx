@@ -32,7 +32,7 @@ export default function Tables({ d }: { d: SourceData }) {
         title="Catalogue tables containing this source"
         hint={
           counts
-            ? `${present.length} of ${DR4_TABLES.length} DR4 tables with a source_id column contain this source (one UNION ALL COUNT probe).`
+            ? `${present.length} of ${DR4_TABLES.length} DR4 tables with a source_id column contain this source (UNION ALL COUNT probe).`
             : d.probe.state === "error" ? "The catalogue table search failed." : "Probing every DR4 table…"
         }
         className="span-12"

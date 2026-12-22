@@ -145,17 +145,21 @@ function parseArrayString(v: string): unknown {
   return inner.split(/[\s,]+/).map((x) => (x === "null" || x === "NaN" || x === "" ? null : Number(x)));
 }
 
+/** Shorten a message but keep its end: the archive quotes the whole query first and gives the reason last. */
+function shorten(text: string): string {
+  const s = text.trim();
+  return s.length <= 400 ? s : `${s.slice(0, 120)} … ${s.slice(-277)}`;
+}
+
 export function summariseHtml(text: string): string {
   const uws = /<uws:message>\s*(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?\s*<\/uws:message>/.exec(text)?.[1];
-  if (uws && uws.trim()) return uws.trim().slice(0, 400);
+  if (uws && uws.trim()) return shorten(uws);
   const msg = /Message:\s*([^<\n]+)/.exec(text)?.[1];
-  if (msg) return msg.trim().slice(0, 400);
-  return text
+  if (msg) return shorten(msg);
+  return shorten(text
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 400);
+    .replace(/\s+/g, " "));
 }
 
 /** The archive emits bare NaN / Infinity tokens, which are not valid JSON. Replace them (outside strings) with null. */

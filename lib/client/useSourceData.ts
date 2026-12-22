@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DatalinkResult, Row, TableResult } from "../types";
 import { firstRow, rowsAsObjects } from "../types";
-import { probeCounts } from "../tables";
+import { PROBE_PARTS, probeCounts, probeTables } from "../tables";
 import { createLimiter, datalink, tapQuery } from "./api";
 
 export type LoadState<T> =
@@ -175,10 +175,15 @@ export function useSourceData(sourceId: string): SourceData {
   const runProbe = useCallback(() => {
     const signal = abort.current?.signal;
     setProbe({ state: "loading" });
-    tapQuery({ preset: "probe", id: sourceId, ...(refreshFor.current === sourceId ? { refresh: "1" } : {}) }, signal, () =>
-      setProbe({ state: "loading", slow: true }),
-    ).then((res) => {
-      if (!signal?.aborted) setProbe({ state: "done", data: probeCounts(res) });
+    const refresh: Record<string, string> = refreshFor.current === sourceId ? { refresh: "1" } : {};
+    let settled = false;
+    Promise.all(Array.from({ length: PROBE_PARTS }, async (_, part) => {
+      const res = await tapQuery({ preset: "probe", id: sourceId, part: String(part), ...refresh }, signal, () => {
+        if (!signal?.aborted && !settled) setProbe({ state: "loading", slow: true });
+      });
+      return probeCounts(res, probeTables(part));
+    })).finally(() => { settled = true; }).then((parts) => {
+      if (!signal?.aborted) setProbe({ state: "done", data: Object.assign({}, ...parts) });
     }).catch((e: Error) => {
       if (!signal?.aborted) setProbe({ state: "error", error: e.message });
     });

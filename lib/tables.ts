@@ -553,16 +553,27 @@ export const DR4_TABLES: TableInfo[] = [
 ];
 export const DR4_TABLE_NAMES = new Set(DR4_TABLES.map((t) => t.name));
 
+/**
+ * The archive stops a job after 60 s of execution, and counting all 91 tables in one UNION takes about that long.
+ * The probe therefore runs as separate jobs, each covering a fixed slice of the table list.
+ */
+export const PROBE_PARTS = 4;
+export function probeTables(part: number): TableInfo[] {
+  const size = Math.ceil(DR4_TABLES.length / PROBE_PARTS);
+  return DR4_TABLES.slice(part * size, (part + 1) * size);
+}
+
 /** A successful inventory contains one nonnegative count for every table in the UNION. */
-export function probeCounts(result: TableResult): Record<string, number> {
+export function probeCounts(result: TableResult, tables: TableInfo[] = DR4_TABLES): Record<string, number> {
+  const expected = new Set(tables.map((t) => t.name));
   const counts: Record<string, number> = {};
   for (const row of rowsAsObjects(result)) {
     const n = typeof row.n === "string" && /^\d+$/.test(row.n) ? Number(row.n) : row.n;
-    if (typeof row.table_name === "string" && DR4_TABLE_NAMES.has(row.table_name) && typeof n === "number" && Number.isSafeInteger(n) && n >= 0) {
+    if (typeof row.table_name === "string" && expected.has(row.table_name) && typeof n === "number" && Number.isSafeInteger(n) && n >= 0) {
       counts[row.table_name] = n;
     }
   }
-  if (Object.keys(counts).length !== DR4_TABLE_NAMES.size || result.rows.length !== DR4_TABLE_NAMES.size) {
+  if (Object.keys(counts).length !== expected.size || result.rows.length !== expected.size) {
     throw new Error("The archive returned an incomplete catalogue table inventory.");
   }
   return counts;

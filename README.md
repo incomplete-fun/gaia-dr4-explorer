@@ -208,7 +208,7 @@ DR4 is a frozen release, so a finished result never changes. Three layers keep l
    .cache/gaia-cache.db` locally), or via `GET /api/cache` (see *Deploy*). Hit counters and lookup
    counts are written after the response is sent (`after()`), so they never slow a request.
 
-   - *Keys:* `tap:v1:table:<table>:<id>`, `tap:v1:probe:<id>`, `tap:v1:cone:<ra>:<dec>:<r>`,
+   - *Keys:* `tap:v1:table:<table>:<id>`, `tap:v1:probe:<id>:<part>`, `tap:v1:cone:<ra>:<dec>:<r>`,
      `tap:v1:neuron:<som>:<neuron_id>`, `dl:v1:<TYPE>:<id>`, `cdn:v1:<TYPE>:<id>` (bulk-download
      fallback), `gavo:v1:dr3xp:<dr3_id>`. TAP results are stored as the JSON the API returns;
      DataLink products as the raw upstream bytes, so parser fixes apply without refetching.
@@ -254,7 +254,7 @@ values above 4 MB compressed are not stored.
   are run (table name from `lib/tables.ts`, numeric `source_id`, validated cone parameters).
 - `lib/server/datalink.ts` — `https://gea.esac.esa.int/data-server/data` (RETRIEVAL_TYPE=…,
   RELEASE=Gaia DR4); parses zip / gzip / VOTable (TABLEDATA, BINARY, BINARY2) / CSV / JSON.
-- `lib/client/useSourceData.ts` — probes all 91 DR4 tables with `source_id` in one UNION query, then
+- `lib/client/useSourceData.ts` — probes all 91 DR4 tables with `source_id` in four parallel UNION queries, then
   loads present tables (4 at a time) and the DataLink products indicated by `all_source_flags`.
 - `public/bg/*.json` — small, unbiased background samples for the CMD, Kiel diagram, sky map,
   Toomre/U–V diagrams, RUWE/σϖ context, physical HR diagram and period–amplitude diagram. Each file

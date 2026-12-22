@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { DR4_TABLE_NAMES, DR4_TABLES, probeCounts } from "@/lib/tables";
+import { DR4_TABLE_NAMES, DR4_TABLES, PROBE_PARTS, probeCounts, probeTables } from "@/lib/tables";
 import { isValidJobId, submitJob, waitForJob, UpstreamError } from "@/lib/server/tap";
 import { CACHE_VERSION, cacheGet, cachePut, cacheRead, claimJob, keyForJob, noteLookup, releaseJob, releaseSubmission, setPendingJob } from "@/lib/server/cache";
 import { createHash } from "node:crypto";
@@ -30,6 +30,8 @@ function num(v: string | null, lo: number, hi: number): number | null {
   const n = Number(v);
   return Number.isFinite(n) && n >= lo && n <= hi ? n : null;
 }
+
+const probeKeyPrefix = `tap:${CACHE_VERSION}:probe:`;
 
 /** Build ADQL from a fixed preset (the client can never send raw ADQL) plus its cache key. */
 function buildQuery(sp: URLSearchParams): { adql: string; key: string } {
@@ -92,10 +94,13 @@ function buildQuery(sp: URLSearchParams): { adql: string; key: string } {
   if (preset === "probe") {
     const id = sp.get("id") ?? "";
     if (!isValidSourceId(id)) throw new UpstreamError("Invalid source_id", 400);
-    const adql = DR4_TABLES.map(
+    // Without `part` (pages opened before the probe was split) the whole list is still counted in one job.
+    const part = num(sp.get("part"), 0, PROBE_PARTS - 1);
+    if (sp.has("part") && !Number.isInteger(part)) throw new UpstreamError("Invalid probe part", 400);
+    const adql = (part == null ? DR4_TABLES : probeTables(part)).map(
       (t) => `SELECT '${t.name}' AS table_name, COUNT(*) AS n FROM gaiadr4.${t.name} WHERE source_id = ${id}`,
     ).join(" UNION ALL ");
-    return { adql, key: `tap:${CACHE_VERSION}:probe:${id}` };
+    return { adql, key: `${probeKeyPrefix}${id}${part == null ? "" : `:${part}`}` };
   }
   if (preset === "cone") {
     const raIn = num(sp.get("ra"), 0, 360);
@@ -135,12 +140,25 @@ function json(body: string, status: number, cacheControl: string, xCache?: strin
 const done = (resultJson: string, cc: string, xCache: string) => json(`{"status":"done","result":${resultJson}}`, 200, cc, xCache);
 const pending = (job: string | null) => json(JSON.stringify({ status: "pending", job }), 202, "no-store");
 
-const probeKeyPrefix = `tap:${CACHE_VERSION}:probe:`;
-function cachedResult(key: string, refresh: boolean) {
+/** Probe keys are `<prefix><source_id>` for the whole table list or `<prefix><source_id>:<part>` for one slice. */
+function splitProbeKey(key: string) {
+  const [id, part] = key.slice(probeKeyPrefix.length).split(":");
+  return { id, tables: part === undefined ? DR4_TABLES : probeTables(Number(part)), isPart: part !== undefined };
+}
+async function cachedResult(key: string, refresh: boolean): Promise<Buffer | null> {
   if (!key.startsWith(probeKeyPrefix)) return cacheGet(key, { refresh });
-  return cacheRead(key, (raw) => {
-    probeCounts(JSON.parse(raw.toString("utf8")));
+  const { id, tables, isPart } = splitProbeKey(key);
+  const hit = await cacheRead(key, (raw) => {
+    probeCounts(JSON.parse(raw.toString("utf8")), tables);
     return raw;
+  }, { refresh });
+  if (hit || !isPart) return hit;
+  // Sources looked up before the probe was split have one cached answer for all tables: take this part's rows from it.
+  return cacheRead(probeKeyPrefix + id, (raw) => {
+    const whole = JSON.parse(raw.toString("utf8")) as TableResult;
+    const counts = probeCounts(whole);
+    const rows = tables.map((t) => [t.name, counts[t.name]]);
+    return Buffer.from(JSON.stringify({ columns: whole.columns, rows }));
   }, { refresh });
 }
 
@@ -160,7 +178,7 @@ async function wait(job: string, key: string | null) {
     const { result } = await waitForJob(job, SERVER_WAIT_MS);
     if (result && key?.startsWith(probeKeyPrefix)) {
       try {
-        probeCounts(result);
+        probeCounts(result, splitProbeKey(key).tables);
       } catch (error) {
         await releaseJob(key, job);
         throw error;
@@ -191,8 +209,8 @@ export async function GET(req: NextRequest) {
     // refresh=1 ("Reload all"): ignore a cached answer older than REFRESH_MIN_AGE_MS and overwrite it.
     const refresh = sp.get("refresh") === "1";
     const cc = refresh ? "no-store" : CACHE_DONE;
-    // Every page load starts with the catalogue probe: count it as a lookup of that source.
-    if (sp.get("preset") === "probe" && sp.get("poll") !== "1") noteLookup(sp.get("id")!);
+    // Every page load starts with the catalogue probe: count its first part as a lookup of that source.
+    if (sp.get("preset") === "probe" && Number(sp.get("part") ?? 0) === 0 && sp.get("poll") !== "1") noteLookup(sp.get("id")!);
     const hit = await cachedResult(key, refresh);
     if (hit) return done(hit.toString("utf8"), cc, "HIT");
 

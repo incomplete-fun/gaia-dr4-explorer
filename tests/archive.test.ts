@@ -12,7 +12,8 @@ import { GET as tap } from "../app/api/tap/route";
 import { tapQuery } from "../lib/client/api";
 import { cacheGet, cachePut, claimJob, releaseJob, releaseSubmission, setPendingJob } from "../lib/server/cache";
 import { parseAny, parseVOTable } from "../lib/server/datalink";
-import { DR4_TABLES } from "../lib/tables";
+import { summariseHtml } from "../lib/server/tap";
+import { DR4_TABLES, PROBE_PARTS, probeTables } from "../lib/tables";
 
 const dir = mkdtempSync(join(tmpdir(), "gaia-archive-test-"));
 const dbUrl = `file:${join(dir, "cache.db")}`;
@@ -187,6 +188,42 @@ test("a failed job releases its claim and an incomplete inventory can be retried
   assert.deepEqual((await complete.json()).result.rows, counts);
   assert.equal((await query()).headers.get("x-cache"), "HIT");
   assert.equal(submissions, 3);
+});
+
+test("probe parts cover every table once, run as separate jobs and reuse an older whole-list answer", async (t) => {
+  const parts = Array.from({ length: PROBE_PARTS }, (_, i) => probeTables(i));
+  assert.deepEqual(parts.flat(), DR4_TABLES);
+  const metadata = [{ name: "table_name", datatype: "char" }, { name: "n", datatype: "long" }];
+  let submissions = 0;
+  t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === "POST") {
+      submissions++;
+      const adql = (init.body as URLSearchParams).get("QUERY")!;
+      assert.deepEqual([...adql.matchAll(/FROM gaiadr4\.(\w+)/g)].map((m) => m[1]), parts[1].map((x) => x.name));
+      return new Response(null, { status: 303, headers: { location: "/async/probe-part-job" } });
+    }
+    if (String(url).endsWith("/phase")) return new Response("COMPLETED");
+    return Response.json({ metadata, data: parts[1].map(({ name }) => [name, 1]) });
+  });
+  const query = (source: string, part: string) => tap(request(`tap?preset=probe&id=${source}&part=${part}`));
+  assert.equal((await query("204", "1")).headers.get("x-cache"), "MISS");
+  assert.equal((await query("204", "1")).headers.get("x-cache"), "HIT");
+  for (const bad of ["", "-1", "1.5", String(PROBE_PARTS)]) assert.equal((await query("204", bad)).status, 400);
+
+  const columns = metadata.map((m) => ({ ...m, arraysize: null, unit: null, description: null, ucd: null }));
+  await cachePut("tap:v1:probe:205", JSON.stringify({ columns, rows: DR4_TABLES.map(({ name }, i) => [name, i]) }));
+  for (const [i, tables] of parts.entries()) {
+    const res = await query("205", String(i));
+    assert.equal(res.headers.get("x-cache"), "HIT");
+    assert.deepEqual((await res.json()).result.rows, tables.map((x) => [x.name, DR4_TABLES.indexOf(x)]));
+  }
+  assert.equal(submissions, 1);
+});
+
+test("a long archive error keeps the reason that follows the quoted query", () => {
+  const text = summariseHtml(`<uws:message>Cannot execute query '${"SELECT 1 UNION ALL ".repeat(200)}': statement timeout</uws:message>`);
+  assert.ok(text.length <= 400);
+  assert.match(text, /^Cannot execute query .* … .*statement timeout$/);
 });
 
 test("the client polls the original preset until it receives an archive job ID", async (t) => {
