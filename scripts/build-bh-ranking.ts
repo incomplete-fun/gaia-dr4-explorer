@@ -3,6 +3,7 @@ import candidates from "../lib/black-holes/candidates.json";
 import { archiveRows, candidateProduct } from "./candidate-products";
 import { priority, injectRank, type Ranked } from "../lib/black-holes/ranking";
 import { matchingOrbit } from "../lib/black-holes/search";
+import { correctedBhConfidence } from "../lib/black-holes/catalogue-errata";
 import { epochRv } from "../lib/products";
 
 async function main() {
@@ -14,7 +15,7 @@ async function main() {
       ids.join(",") +
       ")",
   );
-  const grades = new Map(labels.map((r) => [String(r.source_id), Number(r.confidence_level)]));
+  const grades = new Map(labels.map((r) => [String(r.source_id), correctedBhConfidence(r.source_id, Number(r.confidence_level))]));
   const ranked: Ranked[] = ids.sort().map((id) => {
     const available = rows.filter(
       (r) =>

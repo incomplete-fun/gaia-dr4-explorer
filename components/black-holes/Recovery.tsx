@@ -5,6 +5,7 @@ import { rowsAsObjects, type Row, type DatalinkResult } from "@/lib/types";
 import { epochRv } from "@/lib/products";
 import { useTapResult } from "@/lib/client/useTapResult";
 import { massCuts } from "@/lib/black-holes/search";
+import { correctedBhConfidence, BH_ERRATA_URL } from "@/lib/black-holes/catalogue-errata";
 import { injectVelocities } from "@/lib/black-holes/recovery";
 import { levels } from "./Catalogue";
 import { Product } from "./Product";
@@ -60,7 +61,7 @@ function Challenge({ rows }: { rows: Row[] }) {
         <p>
           {["1", "2", "3"]
             .map((level) => {
-              const cls = list.filter((x) => String(x.r.confidence_level) === level);
+              const cls = list.filter((x) => String(correctedBhConfidence(x.r.source_id, x.r.confidence_level)) === level);
               return levels[level] + " " + cls.filter((x) => x.reason === "Pass").length + "/" + cls.length;
             })
             .join(" · ")}{" "}
@@ -90,8 +91,10 @@ function Challenge({ rows }: { rows: Row[] }) {
                 {revealed && (
                   <>
                     <td>{String(r.gaia_black_hole_candidate_id)}</td>
-                    <td>{levels[String(r.confidence_level)]}</td>
-                    <td>{String(r.refute_reason ?? "—")}</td>
+                    <td>{levels[String(correctedBhConfidence(r.source_id, r.confidence_level))]}</td>
+                    <td>{correctedBhConfidence(r.source_id, r.confidence_level) !== r.confidence_level ? (
+                      <a href={BH_ERRATA_URL}>Large fitted eccentricity (ESA correction)</a>
+                    ) : String(r.refute_reason ?? "—")}</td>
                   </>
                 )}
               </tr>
