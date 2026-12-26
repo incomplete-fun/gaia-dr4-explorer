@@ -1,16 +1,6 @@
 {
   "published": [
     {
-      "source_id": "1375023957225438976",
-      "gaia_black_hole_candidate_id": "Gaia-BHOI-027",
-      "solution_type": "AstroSpectroSB1",
-      "period": 417.67470355792534,
-      "m2": 3.6510344,
-      "m2_lower": 1.7823834,
-      "m2_upper": 6.925635,
-      "notes": null
-    },
-    {
       "source_id": "1825519537883374080",
       "gaia_black_hole_candidate_id": "Gaia-BHOI-037",
       "solution_type": "AstroSpectroSB1",

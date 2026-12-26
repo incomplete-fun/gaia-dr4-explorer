@@ -4,6 +4,7 @@ import { Fragment, useState } from "react";
 import { fmt } from "@/lib/astro";
 import { useTapResult } from "@/lib/client/useTapResult";
 import { rowsAsObjects } from "@/lib/types";
+import { correctedBhConfidence, BH_ERRATA_URL } from "@/lib/black-holes/catalogue-errata";
 import { Card, Gate, RecordTable } from "../ui";
 
 export const levels: Record<string, string> = {
@@ -49,7 +50,7 @@ export function BlackHoleCatalogue() {
             .map((row, index) => ({ row, index }))
             .filter(
               ({ row }) =>
-                (!level || String(row.confidence_level) === level) &&
+                (!level || String(correctedBhConfidence(row.source_id, row.confidence_level)) === level) &&
                 [row.gaia_black_hole_name, row.gaia_black_hole_candidate_id, row.source_id].some((v) =>
                   normalize(v).includes(normalize(search)),
                 ),
@@ -80,7 +81,10 @@ export function BlackHoleCatalogue() {
                             {String(r.source_id)}
                           </td>
                           <td>
-                            {levels[String(r.confidence_level)] ?? String(r.confidence_level)}
+                            {levels[String(correctedBhConfidence(r.source_id, r.confidence_level))] ?? String(r.confidence_level)}
+                            {correctedBhConfidence(r.source_id, r.confidence_level) !== r.confidence_level && (
+                              <p>Large fitted eccentricity · <a href={BH_ERRATA_URL}>ESA correction (22 Dec 2026)</a></p>
+                            )}
                             {r.refute_reason ? <p>{String(r.refute_reason)}</p> : null}
                           </td>
                           <td>{fmt(r.period, 6)}</td>
@@ -102,6 +106,7 @@ export function BlackHoleCatalogue() {
                           <tr>
                             <td colSpan={6}>
                               <h3>Published orbit and uncertainties · {String(r.gaia_black_hole_candidate_id)}</h3>
+                              <p className="note">The record below contains the original archive values.</p>
                               <RecordTable table={table} rowIndex={index} />
                             </td>
                           </tr>

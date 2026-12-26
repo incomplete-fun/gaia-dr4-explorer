@@ -1,27 +1,4 @@
 {
-  "1375023957225438976": [
-    {
-      "model": "Cool star",
-      "limit": 0.5,
-      "peak": 4.264584812227251,
-      "velocity": -140,
-      "pixels": 961
-    },
-    {
-      "model": "Hot stripped star (H-bearing)",
-      "limit": null,
-      "peak": 2.371289569764991,
-      "velocity": -220,
-      "pixels": 961
-    },
-    {
-      "model": "Equal-light stellar pair",
-      "limit": null,
-      "peak": 5.1129386469689235,
-      "velocity": -100,
-      "pixels": 961
-    }
-  ],
   "1825519537883374080": [
     {
       "model": "Cool star",

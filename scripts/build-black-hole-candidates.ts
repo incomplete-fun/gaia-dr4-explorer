@@ -1,13 +1,14 @@
 import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { isValidSourceId } from "../lib/ids";
+import { BHOI_027_SOURCE_ID } from "../lib/black-holes/catalogue-errata";
 import { submitJob, waitForJob } from "../lib/server/tap";
 import { rowsAsObjects } from "../lib/types";
 
 const published = `SELECT b.source_id, b.gaia_black_hole_candidate_id, b.solution_type, b.period,
     b.m2, b.m2_lower, b.m2_upper, b.notes
   FROM gaiadr4.bh_two_body_orbit AS b
-  WHERE b.confidence_level = 2
+  WHERE b.confidence_level = 2 AND b.source_id <> ${BHOI_027_SOURCE_ID}
   ORDER BY b.gaia_black_hole_candidate_id`;
 
 const leads = `SELECT m.source_id, o.period, m.m1, m.m2_lower, o.significance, o.rv_n_good_obs_primary

@@ -35,6 +35,12 @@ export function discoveryQuery(sp: URLSearchParams, imageSample = false) {
     if (!Object.hasOwn(PRODUCTS, p)) throw new Error("Unknown data product.");
     joins.push("JOIN gaiadr4.all_source_flags AS f ON f.source_id = g.source_id");
     conditions.push(`f.${p} = 'true'`);
+    if (p === "has_epoch_rv") {
+      // ESA DR4 known issues (2 Dec 2026): the flag also covers empty epoch RV products.
+      // https://www.cosmos.esa.int/web/gaia/dr4-known-issues
+      joins.push("JOIN gaiadr4.all_source_rvs AS r ON r.source_id = g.source_id");
+      conditions.push("r.external_apparent_grvs < 14");
+    }
   }
   if (sp.get("rv") === "1") conditions.push("g.radial_velocity IS NOT NULL");
   const binary = sp.get("sb2") === "1";

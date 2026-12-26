@@ -158,7 +158,7 @@ export function CandidateBrowser() {
           <input
             type="text"
             value={query}
-            placeholder="e.g. Gaia-BHOI-027"
+            placeholder="e.g. Gaia-BHOI-037"
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
@@ -186,7 +186,7 @@ export function CandidateBrowser() {
           <>
             Gaia assigns these binaries confidence level 2, meaning the companion could be a black hole and its
             nature is still uncertain. The mass range gives the published 16th and 84th percentiles when available.{" "}
-            <a href={bhDocs}>Gaia catalogue definitions</a>
+            <a href={bhDocs}>Gaia catalogue definitions</a> · <a href="https://www.cosmos.esa.int/web/gaia/dr4-known-issues">ESA confidence-level correction</a>
           </>
         }
         headers={[
